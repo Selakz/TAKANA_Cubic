@@ -144,6 +144,7 @@ namespace MusicGame.Gameplay.Stage
 	/// </summary>
 	public class TimeWindowViewGenerator<T> where T : class
 	{
+		private readonly ITimeCalculator<T> timeCalculator;
 		private readonly TimeContainer<T> instantiateContainer;
 		private readonly TimeContainer<T> destroyContainer;
 		private readonly HashSet<T> pendingCheck = new();
@@ -156,6 +157,7 @@ namespace MusicGame.Gameplay.Stage
 
 		public TimeWindowViewGenerator(ITimeCalculator<T> timeCalculator)
 		{
+			this.timeCalculator = timeCalculator;
 			instantiateContainer = new TimeContainer<T>(timeCalculator, true);
 			destroyContainer = new TimeContainer<T>(timeCalculator, false);
 		}
@@ -172,15 +174,35 @@ namespace MusicGame.Gameplay.Stage
 		{
 			instantiateContainer.Remove(item);
 			destroyContainer.Remove(item);
-			pendingCheck.Remove(item);
-			pendingRemove.Add(item);
+			AddPendingRemoveRecursively(item);
+			return;
+
+			void AddPendingRemoveRecursively(T current)
+			{
+				pendingCheck.Remove(current);
+				pendingRemove.Add(current);
+				foreach (var child in timeCalculator.GetChildren(current))
+				{
+					AddPendingRemoveRecursively(child);
+				}
+			}
 		}
 
 		public void Update(T item)
 		{
 			instantiateContainer.Update(item);
 			destroyContainer.Update(item);
-			pendingCheck.Add(item);
+			AddPendingCheckRecursively(item);
+			return;
+
+			void AddPendingCheckRecursively(T current)
+			{
+				pendingCheck.Add(current);
+				foreach (var child in timeCalculator.GetChildren(current))
+				{
+					AddPendingCheckRecursively(child);
+				}
+			}
 		}
 
 		public void RefreshTime(T3Time time, out IEnumerable<T> toInstantiate, out IEnumerable<T> toDestroy)
