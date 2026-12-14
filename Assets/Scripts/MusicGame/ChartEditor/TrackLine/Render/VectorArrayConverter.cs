@@ -7,18 +7,27 @@ namespace MusicGame.ChartEditor.TrackLine.Render
 	public sealed class VectorArrayConverter
 	{
 		private readonly Vector4[] data;
+		private int length;
 
-		public VectorArrayConverter(Vector4[] data)
+		public VectorArrayConverter(Vector4[] data, int? length = null)
 		{
 			this.data = data;
+			this.length = Mathf.Clamp(length ?? data.Length * 2, 0, data.Length * 2);
 		}
 
-		public VectorArrayConverter(int length)
+		public VectorArrayConverter(int capacity)
 		{
-			data = new Vector4[(length + 1) / 2];
+			data = new Vector4[(capacity + 1) / 2];
+			length = capacity;
 		}
 
-		public int Length => data.Length * 2;
+		public int Capacity => data.Length * 2;
+
+		public int Length
+		{
+			get => length;
+			set => length = Mathf.Clamp(value, 0, data.Length * 2);
+		}
 
 		public Vector2 this[int index]
 		{
@@ -50,6 +59,8 @@ namespace MusicGame.ChartEditor.TrackLine.Render
 		public float Interpolate(float x)
 		{
 			var points = this;
+			if (points.Length == 0) return 0f;
+			if (points.Length == 1) return points[0].y;
 			if (x <= points[0].x) return points[0].y;
 			if (x >= points[^1].x) return points[^1].y;
 

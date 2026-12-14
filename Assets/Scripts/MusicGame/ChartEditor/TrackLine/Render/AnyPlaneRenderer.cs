@@ -35,7 +35,8 @@ namespace MusicGame.ChartEditor.TrackLine.Render
 		public void Init(
 			Vector4[] leftSamplePoints, Vector4[] rightSamplePoints,
 			float leftAmplitudeVal, float leftPeriodVal, float leftOffsetVal,
-			float rightAmplitudeVal, float rightPeriodVal, float rightOffsetVal)
+			float rightAmplitudeVal, float rightPeriodVal, float rightOffsetVal,
+			int? samplePointCount = null)
 		{
 			if (PlaneRenderer.material.shader != AnyPlaneMaterial.shader)
 			{
@@ -48,18 +49,21 @@ namespace MusicGame.ChartEditor.TrackLine.Render
 
 			DrawViewMesh(leftSamplePoints, rightSamplePoints,
 				leftAmplitudeVal, leftPeriodVal, leftOffsetVal,
-				rightAmplitudeVal, rightPeriodVal, rightOffsetVal);
+				rightAmplitudeVal, rightPeriodVal, rightOffsetVal,
+				samplePointCount);
 			DrawLogicMesh(leftSamplePoints, rightSamplePoints,
 				leftAmplitudeVal, leftPeriodVal, leftOffsetVal,
-				rightAmplitudeVal, rightPeriodVal, rightOffsetVal);
+				rightAmplitudeVal, rightPeriodVal, rightOffsetVal,
+				samplePointCount);
 		}
 
 		private void DrawViewMesh(
 			Vector4[] leftSamplePoints, Vector4[] rightSamplePoints,
 			float leftAmplitudeVal, float leftPeriodVal, float leftOffsetVal,
-			float rightAmplitudeVal, float rightPeriodVal, float rightOffsetVal)
+			float rightAmplitudeVal, float rightPeriodVal, float rightOffsetVal,
+			int? samplePointCount = null)
 		{
-			int count = leftSamplePoints.Length * 2;
+			int count = samplePointCount ?? leftSamplePoints.Length * 2;
 			PlaneRenderer.material.SetInteger(samplePointCountId, count);
 			PlaneRenderer.material.SetVectorArray(leftSamplePointArray, leftSamplePoints);
 			PlaneRenderer.material.SetVectorArray(rightSamplePointArray, rightSamplePoints);
@@ -81,15 +85,16 @@ namespace MusicGame.ChartEditor.TrackLine.Render
 		private void DrawLogicMesh(
 			Vector4[] leftSamplePoints, Vector4[] rightSamplePoints,
 			float leftAmplitudeVal, float leftPeriodVal, float leftOffsetVal,
-			float rightAmplitudeVal, float rightPeriodVal, float rightOffsetVal)
+			float rightAmplitudeVal, float rightPeriodVal, float rightOffsetVal,
+			int? samplePointCount = null)
 		{
 			if (PlaneCollider == null) return;
 
 			PlaneCollider.enabled = true;
 			logicMesh ??= new();
 
-			var leftConverter = new VectorArrayConverter(leftSamplePoints);
-			var rightConverter = new VectorArrayConverter(rightSamplePoints);
+			var leftConverter = new VectorArrayConverter(leftSamplePoints, samplePointCount);
+			var rightConverter = new VectorArrayConverter(rightSamplePoints, samplePointCount);
 			var setting = ISingletonSetting<TrackLineSetting>.Instance;
 			float precision = setting.LogicLinePrecision.Value;
 			int maxSegment = setting.MaxSegment.Value;

@@ -74,6 +74,20 @@ namespace T3Framework.Static.Movement
 			}
 		}
 
+		public IEnumerable<T3Time> GetKeyTimes(T3Time start, T3Time end)
+		{
+			if (Count == 0 || end < start) yield break;
+			var search = list.BinarySearch(start);
+			var index = search >= 0 ? search : ~search;
+			while (index < list.Count)
+			{
+				var time = list.Keys[index];
+				if (time > end) yield break;
+				yield return time;
+				index++;
+			}
+		}
+
 		public bool Insert(T3Time time, IPositionMoveItem<TPosition> item)
 		{
 			lastIndex = 0;

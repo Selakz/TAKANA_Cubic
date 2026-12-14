@@ -191,34 +191,212 @@ namespace MusicGame.Gameplay.Basic.Falling
 		// Static
 		private const int SegmentCount = 100;
 
+		private readonly struct SamplePoint
+		{
+			public int Ms { get; }
+			public float Left { get; }
+			public float Right { get; }
+
+			public SamplePoint(int ms, float left, float right)
+			{
+				Ms = ms;
+				Left = left;
+				Right = right;
+			}
+		}
+
+		private readonly struct SampleSegment
+		{
+			public SamplePoint Start { get; }
+			public SamplePoint Mid { get; }
+			public SamplePoint End { get; }
+			public float Error { get; }
+
+			public SampleSegment(SamplePoint start, SamplePoint mid, SamplePoint end, float error)
+			{
+				Start = start;
+				Mid = mid;
+				End = end;
+				Error = error;
+			}
+		}
+
 		// Defined Functions
 		private static void FillSegments(ITrack track, T3Time timeStart, T3Time timeEnd,
 			VectorArrayConverter leftSegments, VectorArrayConverter rightSegments)
 		{
-			int count = leftSegments.Length;
-			var step = (timeEnd - timeStart).Second / (count - 1);
-			float leftStart = track.Movement.GetLeftPos(timeStart);
-			float leftEnd = track.Movement.GetLeftPos(timeEnd);
-			float rightStart = track.Movement.GetRightPos(timeStart);
-			float rightEnd = track.Movement.GetRightPos(timeEnd);
+			const int coarseStepMs = 100;
+			const float errorThreshold = 0.002f;
+			const float jumpThreshold = 0.01f;
+			const float pruneTolerance = 0.0001f;
 
-			for (int i = 0; i < count; i++)
+			int maxCount = leftSegments.Capacity;
+			int durationMs = timeEnd.Milli - timeStart.Milli;
+			if (durationMs <= 0)
 			{
-				var time = timeStart + step * i;
-				float t = (time - timeStart).Second / (timeEnd - timeStart).Second;
+				leftSegments[0] = new(0f, 0f);
+				leftSegments[1] = new(1f, 0f);
+				rightSegments[0] = new(0f, 0f);
+				rightSegments[1] = new(1f, 0f);
+				leftSegments.Length = 2;
+				rightSegments.Length = 2;
+				return;
+			}
 
-				// float lPos = Mathf.Approximately(leftEnd, leftStart)
-				// 	? 0
-				// 	: (track.Movement.GetLeftPos(time) - leftStart) / (leftEnd - leftStart);
-				// float rPos = Mathf.Approximately(rightEnd, rightStart)
-				// 	? 0
-				// 	: (track.Movement.GetRightPos(time) - rightStart) / (rightEnd - rightStart);
+			var movement = track.Movement;
+			SortedSet<int> offsetSet = new() { 0, durationMs };
+			for (int ms = coarseStepMs; ms < durationMs; ms += coarseStepMs)
+			{
+				offsetSet.Add(ms);
+			}
 
-				float lPos = track.Movement.GetLeftPos(time) - leftStart;
-				float rPos = track.Movement.GetRightPos(time) - rightStart;
+			foreach (var keyTime in movement.GetKeyTimes(timeStart, timeEnd))
+			{
+				int offset = keyTime.Milli - timeStart.Milli;
+				if (offset <= 0 || offset > durationMs) continue;
+				if (offset < durationMs) offsetSet.Add(offset);
+				if (offset >= 2)
+				{
+					var t0 = timeStart + (offset - 2);
+					var t1 = timeStart + (offset - 1);
+					var t2 = timeStart + offset;
+					float leftSecondDiff = Mathf.Abs(
+						movement.GetLeftPos(t2) - 2f * movement.GetLeftPos(t1) + movement.GetLeftPos(t0));
+					float rightSecondDiff = Mathf.Abs(
+						movement.GetRightPos(t2) - 2f * movement.GetRightPos(t1) + movement.GetRightPos(t0));
+					if (Mathf.Max(leftSecondDiff, rightSecondDiff) > jumpThreshold)
+					{
+						offsetSet.Add(offset - 1);
+					}
+				}
+			}
 
-				leftSegments[i] = new Vector2(t, lPos);
-				rightSegments[i] = new Vector2(t, rPos);
+			List<int> initialOffsets = new(offsetSet);
+			if (initialOffsets.Count > maxCount)
+			{
+				List<int> reduced = new(maxCount) { initialOffsets[0] };
+				int lastPicked = 0;
+				for (int i = 1; i < maxCount - 1; i++)
+				{
+					int idx = Mathf.Clamp(
+						Mathf.RoundToInt(i * (float)(initialOffsets.Count - 1) / (maxCount - 1)),
+						lastPicked + 1,
+						initialOffsets.Count - (maxCount - i));
+					reduced.Add(initialOffsets[idx]);
+					lastPicked = idx;
+				}
+
+				reduced.Add(initialOffsets[^1]);
+				initialOffsets = reduced;
+			}
+
+			List<SampleSegment> segments = new(maxCount - 1);
+			var prevPoint = SampleAt(0);
+			for (int i = 1; i < initialOffsets.Count; i++)
+			{
+				var currPoint = SampleAt(initialOffsets[i]);
+				segments.Add(CreateSegment(prevPoint, currPoint));
+				prevPoint = currPoint;
+			}
+
+			while (segments.Count + 1 < maxCount)
+			{
+				int bestIdx = -1;
+				float maxError = errorThreshold;
+				for (int i = 0; i < segments.Count; i++)
+				{
+					if (segments[i].Error > maxError)
+					{
+						maxError = segments[i].Error;
+						bestIdx = i;
+					}
+				}
+
+				if (bestIdx < 0) break;
+
+				var best = segments[bestIdx];
+				segments[bestIdx] = CreateSegment(best.Start, best.Mid);
+				segments.Insert(bestIdx + 1, CreateSegment(best.Mid, best.End));
+			}
+
+			List<SamplePoint> sampledPoints = new(segments.Count + 1);
+			for (int i = 0; i < segments.Count; i++) sampledPoints.Add(segments[i].Start);
+			sampledPoints.Add(segments[^1].End);
+
+			List<SamplePoint> keptPoints = new(sampledPoints.Count) { sampledPoints[0] };
+			for (int i = 1; i < sampledPoints.Count - 1; i++)
+			{
+				var lastKept = keptPoints[^1];
+				var curr = sampledPoints[i];
+				var next = sampledPoints[i + 1];
+				float alpha = (float)(curr.Ms - lastKept.Ms) / (next.Ms - lastKept.Ms);
+				float leftLerp = Mathf.Lerp(lastKept.Left, next.Left, alpha);
+				float rightLerp = Mathf.Lerp(lastKept.Right, next.Right, alpha);
+				if (Mathf.Abs(curr.Left - leftLerp) <= pruneTolerance &&
+				    Mathf.Abs(curr.Right - rightLerp) <= pruneTolerance)
+				{
+					continue;
+				}
+
+				keptPoints.Add(curr);
+			}
+
+			keptPoints.Add(sampledPoints[^1]);
+
+			float leftStart = keptPoints[0].Left;
+			float rightStart = keptPoints[0].Right;
+			for (int i = 0; i < keptPoints.Count; i++)
+			{
+				float t = i == 0 ? 0f : i == keptPoints.Count - 1 ? 1f : (float)keptPoints[i].Ms / durationMs;
+				leftSegments[i] = new Vector2(t, keptPoints[i].Left - leftStart);
+				rightSegments[i] = new Vector2(t, keptPoints[i].Right - rightStart);
+			}
+
+			leftSegments.Length = keptPoints.Count;
+			rightSegments.Length = keptPoints.Count;
+			return;
+
+			SamplePoint SampleAt(int offsetMs)
+			{
+				var time = timeStart + offsetMs;
+				return new(offsetMs, movement.GetLeftPos(time), movement.GetRightPos(time));
+			}
+
+			SampleSegment CreateSegment(SamplePoint start, SamplePoint end)
+			{
+				if (end.Ms - start.Ms <= 1)
+				{
+					return new(start, start, end, 0f);
+				}
+
+				int midMs = (start.Ms + end.Ms) / 2;
+				var mid = SampleAt(midMs);
+				float span = end.Ms - start.Ms;
+				float midAlpha = (midMs - start.Ms) / span;
+				float error = Mathf.Max(
+					Mathf.Abs(mid.Left - Mathf.Lerp(start.Left, end.Left, midAlpha)),
+					Mathf.Abs(mid.Right - Mathf.Lerp(start.Right, end.Right, midAlpha)));
+
+				if (end.Ms - start.Ms >= 4)
+				{
+					int q1Ms = (start.Ms + midMs) / 2;
+					var q1 = SampleAt(q1Ms);
+					float q1Alpha = (q1Ms - start.Ms) / span;
+					float q1Error = Mathf.Max(
+						Mathf.Abs(q1.Left - Mathf.Lerp(start.Left, end.Left, q1Alpha)),
+						Mathf.Abs(q1.Right - Mathf.Lerp(start.Right, end.Right, q1Alpha)));
+
+					int q3Ms = (midMs + end.Ms) / 2;
+					var q3 = SampleAt(q3Ms);
+					float q3Alpha = (q3Ms - start.Ms) / span;
+					float q3Error = Mathf.Max(
+						Mathf.Abs(q3.Left - Mathf.Lerp(start.Left, end.Left, q3Alpha)),
+						Mathf.Abs(q3.Right - Mathf.Lerp(start.Right, end.Right, q3Alpha)));
+
+					error = Mathf.Max(error, Mathf.Max(q1Error, q3Error));
+				}
+
+				return new(start, mid, end, error);
 			}
 		}
 
@@ -237,12 +415,13 @@ namespace MusicGame.Gameplay.Basic.Falling
 			float y = (timeEnd - timeStart).Second * speedRate;
 
 			chunk.LeftLine.Init(data.LeftSegments.AsVector4Array(),
-				new(leftStart, 0), new(leftEnd, y), 1);
+				new(leftStart, 0), new(leftEnd, y), 1, data.LeftSegments.Length);
 			chunk.RightLine.Init(data.RightSegments.AsVector4Array(),
-				new(rightStart, 0), new(rightEnd, y), 1);
+				new(rightStart, 0), new(rightEnd, y), 1, data.RightSegments.Length);
 			chunk.Plane.Init(data.LeftSegments.AsVector4Array(), data.RightSegments.AsVector4Array(),
 				y, 1, leftStart,
-				y, 1, rightStart);
+				y, 1, rightStart,
+				data.LeftSegments.Length);
 			chunk.transform.localPosition = new Vector3(0, indexHeight * data.Index, 0);
 		}
 

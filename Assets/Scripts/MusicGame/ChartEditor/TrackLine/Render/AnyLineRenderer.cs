@@ -27,7 +27,8 @@ namespace MusicGame.ChartEditor.TrackLine.Render
 		private static readonly int periodId = Shader.PropertyToID("_Period");
 
 		// Defined Functions
-		public void Init(Vector4[] samplePoints, Vector2 current, Vector2 next, float? period = null)
+		public void Init(
+			Vector4[] samplePoints, Vector2 current, Vector2 next, float? period = null, int? samplePointCount = null)
 		{
 			if (LineRenderer.material.shader != AnyMaterial.shader)
 			{
@@ -51,21 +52,24 @@ namespace MusicGame.ChartEditor.TrackLine.Render
 				LineRenderer.transform.localScale = scale with { x = Mathf.Abs(scale.x) };
 			}
 
-			DrawViewMesh(samplePoints, current, next, period);
-			DrawLogicMesh(samplePoints, current, next, period);
+			DrawViewMesh(samplePoints, current, next, period, samplePointCount);
+			DrawLogicMesh(samplePoints, current, next, period, samplePointCount);
 		}
 
-		private void DrawViewMesh(Vector4[] samplePoints, Vector2 current, Vector2 next, float? period = null)
+		private void DrawViewMesh(
+			Vector4[] samplePoints, Vector2 current, Vector2 next, float? period = null, int? samplePointCount = null)
 		{
 			period ??= next.x - current.x;
-			LineRenderer.material.SetInteger(samplePointCountId, samplePoints.Length * 2);
+			int count = samplePointCount ?? samplePoints.Length * 2;
+			LineRenderer.material.SetInteger(samplePointCountId, count);
 			LineRenderer.material.SetVectorArray(samplePointArrayId, samplePoints);
 			LineRenderer.material.SetFloat(amplitudeId, next.y - current.y);
 			LineRenderer.material.SetFloat(periodId, period.Value);
 			LineRenderer.localBounds = new Bounds((next - current) / 2, next - current);
 		}
 
-		private void DrawLogicMesh(Vector4[] samplePoints, Vector2 current, Vector2 next, float? period = null)
+		private void DrawLogicMesh(
+			Vector4[] samplePoints, Vector2 current, Vector2 next, float? period = null, int? samplePointCount = null)
 		{
 			if (LineCollider == null) return;
 			if (current == next)
@@ -81,7 +85,7 @@ namespace MusicGame.ChartEditor.TrackLine.Render
 			var logicLineWidth = setting.LogicLineWidth.Value;
 			var logicLinePrecision = setting.LogicLinePrecision.Value;
 			var maxSegment = setting.MaxSegment.Value;
-			var converter = new VectorArrayConverter(samplePoints);
+			var converter = new VectorArrayConverter(samplePoints, samplePointCount);
 			LineDrawer.DrawMesh(
 				logicMesh,
 				y => converter.Interpolate(y / (next.y - current.y)) * period.Value,
