@@ -49,15 +49,12 @@ namespace MusicGame.Gameplay.Basic.T3
 					// Width
 					Func<Vector2, Vector2> widthFunction = value =>
 					{
-						if (note.Parent?.Model is not ITrack track) return new(1, value.y);
-						var width = track.Movement.GetWidth(music.ChartTime);
-						var baseGap = ISingleton<PlayfieldSetting>.Instance.TrackGap.Value;
-						var gap = note.Model is not Hit { Type: HitType.Slide }
-							? baseGap
-							: Mathf.Max(2, 8 * width / StageWidth) * baseGap;
-						return new(
-							width > 2 * gap ? width - gap : width,
-							value.y);
+						if (note.Parent?.Model is not ITrack track || note.Model is not INote noteModel)
+							return new(1, value.y);
+
+						var width = ISingleton<PlayfieldSetting>.Instance.GetNoteWidth(
+							track.Movement.GetWidth(music.ChartTime), noteModel is Hit { Type: HitType.Slide });
+						return new(width, value.y);
 					};
 					foreach (var modifier in presenter.WidthModifiers)
 					{
@@ -94,9 +91,6 @@ namespace MusicGame.Gameplay.Basic.T3
 		[Inject] private IGameAudioPlayer music = default!;
 		[Inject] private IStageViewGenerateService service = default!;
 		[Inject, Key("stage")] private IViewPool<ChartComponent> viewPool = default!;
-
-		// Static
-		private const float StageWidth = 9f;
 
 		// System Functions
 		void Update()

@@ -288,12 +288,8 @@ namespace MusicGame.Gameplay.Basic.Falling
 			return track.Movement.GetPos(time) + width * 0.5f;
 		}
 
-		private static float GetHoldWidth(ITrack track, T3Time time)
-		{
-			float width = track.Movement.GetWidth(time);
-			float gap = ISingleton<PlayfieldSetting>.Instance.TrackGap.Value;
-			return width > 2 * gap ? width - gap : width;
-		}
+		private static float GetHoldWidth(ITrack track, T3Time time) =>
+			ISingleton<PlayfieldSetting>.Instance.GetNoteWidth(track.Movement.GetWidth(time));
 
 		private static void UpdateHeadSprite(ChartComponent component, Hold hold, FallingHoldViewPresenter presenter)
 		{

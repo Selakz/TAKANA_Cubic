@@ -1,5 +1,6 @@
 #nullable enable
 
+using System;
 using Cysharp.Threading.Tasks;
 using T3Framework.Runtime.Movement;
 using T3Framework.Runtime.Threading;
@@ -12,6 +13,8 @@ namespace MusicGame.Gameplay.LaneBeam
 		// Serializable and Public
 		[SerializeField] private FloatMovementContainer movement = default!;
 		[SerializeField] private SpriteRenderer texture = default!;
+
+		public Color DefaultColor => defaultColor;
 
 		public Color LaneBeamColor
 		{
@@ -31,16 +34,21 @@ namespace MusicGame.Gameplay.LaneBeam
 
 		// Private
 		private readonly ReusableCancellationTokenSource rcts = new();
+		private Color defaultColor;
 		private Color laneBeamColor;
 
 		// Defined Functions
-		public void PlayAnimation()
+		public void PlayAnimation(Action? onComplete = null)
 		{
 			texture.gameObject.SetActive(true);
 			movement.Move(() => texture.color.a, value => texture.color = texture.color with { a = value });
 			rcts.CancelAndReset();
 			UniTask.Delay(movement.Length.Milli, cancellationToken: rcts.Token)
-				.ContinueWith(() => texture.gameObject.SetActive(false)); // Avoid overdraw
+				.ContinueWith(() =>
+				{
+					texture.gameObject.SetActive(false); // Avoid overdraw
+					onComplete?.Invoke();
+				});
 		}
 
 		public void StopAnimation()
@@ -50,9 +58,10 @@ namespace MusicGame.Gameplay.LaneBeam
 		}
 
 		// System Functions
-		void OnEnable()
+		void Awake()
 		{
-			transform.localPosition = Vector3.zero;
+			defaultColor = texture.color;
+			laneBeamColor = defaultColor;
 		}
 
 		void OnDisable() => StopAnimation();

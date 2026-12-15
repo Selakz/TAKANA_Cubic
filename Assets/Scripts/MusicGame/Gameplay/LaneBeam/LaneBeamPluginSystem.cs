@@ -23,18 +23,12 @@ namespace MusicGame.Gameplay.LaneBeam
 		// Event Registrars
 		protected override IEventRegistrar[] AwakeRegistrars => new IEventRegistrar[]
 		{
-			new PropertyRegistrar<bool>(ISingleton<PerformanceSetting>.Instance.EnableLaneBeam,
-				value => IsEnabled = value)
+			new PropertyRegistrar<bool>(ISingleton<PerformanceSetting>.Instance.EnableLaneBeam, UpdateEnabled),
+			new PropertyRegistrar<GameplayStageSkinConfig>(skinConfig, UpdateEnabled)
 		};
 
 		protected override IEventRegistrar[] EnableRegistrars => new IEventRegistrar[]
 		{
-			new ViewPoolPluginRegistrar<ChartComponent>(viewPool, pluginPool, "lane-beam",
-				component =>
-				{
-					var handler = pluginPool[component]!;
-					handler.transform.localPosition = Vector3.zero;
-				}),
 			new PropertyRegistrar<GameplayStageSkinConfig>(skinConfig, config =>
 			{
 				if (pluginPool is not ViewPool<ChartComponent> pool) return;
@@ -42,7 +36,13 @@ namespace MusicGame.Gameplay.LaneBeam
 				var plugins = pool.ToList();
 				pool.Clear();
 				foreach (var component in plugins) pool.Add(component);
-			})
+			}),
+			new ViewPoolPluginRegistrar<ChartComponent>(viewPool, pluginPool, "lane-beam",
+				component =>
+				{
+					var handler = pluginPool[component]!;
+					handler.transform.localPosition = Vector3.zero;
+				})
 		};
 
 		// Private
@@ -62,6 +62,10 @@ namespace MusicGame.Gameplay.LaneBeam
 			this.viewPool = new SubViewPool<ChartComponent, T3Flag>(viewPool, new T3ChartClassifier(), T3Flag.Track);
 		}
 
+		// Defined Functions
+		private void UpdateEnabled() => IsEnabled = ISingleton<PerformanceSetting>.Instance.EnableLaneBeam &&
+		                                            skinConfig.Value.trackBehaviour is not TrackBehaviour.Falling;
+
 		// System Functions
 		void Update()
 		{
@@ -70,10 +74,6 @@ namespace MusicGame.Gameplay.LaneBeam
 				if (component.Model is not ITrack track) continue;
 				var plugin = pluginPool[component]!.Script<LaneBeamPlugin>();
 				plugin.Width = track.Movement.GetWidth(music.ChartTime);
-				if (skinConfig.Value.trackBehaviour is TrackBehaviour.Falling)
-				{
-					plugin.transform.localPosition = new(track.Movement.GetPos(music.ChartTime), 0);
-				}
 			}
 		}
 	}

@@ -55,14 +55,10 @@ namespace MusicGame.Gameplay.Basic.Falling
 					Func<Vector2, Vector2> function = value =>
 					{
 						if (component.Parent?.Model is not ITrack track) return new(1, value.y);
-						var width = track.Movement.GetWidth(Mathf.Max(note.TimeJudge, music.ChartTime));
-						var baseGap = ISingleton<PlayfieldSetting>.Instance.TrackGap.Value;
-						var gap = note is not Hit { Type: HitType.Slide }
-							? baseGap
-							: Mathf.Max(2, 8 * width / StageWidth) * baseGap;
-						return new(
-							width > 2 * gap ? width - gap : width,
-							value.y);
+						var width = ISingleton<PlayfieldSetting>.Instance.GetNoteWidth(
+							track.Movement.GetWidth(Mathf.Max(note.TimeJudge, music.ChartTime)),
+							note is Hit { Type: HitType.Slide });
+						return new(width, value.y);
 					};
 					foreach (var modifier in presenter.WidthModifiers)
 					{
@@ -87,9 +83,6 @@ namespace MusicGame.Gameplay.Basic.Falling
 		[Inject] private IGameAudioPlayer music = default!;
 		[Inject] private IStageViewGenerateService service = default!;
 		[Inject, Key("stage")] private IViewPool<ChartComponent> viewPool = default!;
-
-		// Static
-		private const float StageWidth = 9f;
 
 		// System Functions
 		void Update()

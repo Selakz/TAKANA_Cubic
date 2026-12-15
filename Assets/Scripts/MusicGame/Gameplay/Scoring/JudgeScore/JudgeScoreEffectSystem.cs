@@ -2,7 +2,6 @@
 
 using System;
 using Cysharp.Threading.Tasks;
-using MusicGame.Gameplay.Chart;
 using MusicGame.Gameplay.Judge;
 using MusicGame.Gameplay.Judge.T3;
 using MusicGame.Gameplay.LaneBeam;
@@ -49,8 +48,8 @@ namespace MusicGame.Gameplay.Scoring.JudgeScore
 		};
 
 		// Private
-		private IViewPool<ChartComponent> viewPool = default!;
 		private JudgeStorage judgeStorage = default!;
+		private ILaneBeamService laneBeamService = default!;
 
 		private ObjectPool<HitEffectAnimator> hitEffectPool = default!;
 		private double lastHitTime;
@@ -59,11 +58,11 @@ namespace MusicGame.Gameplay.Scoring.JudgeScore
 		[Inject]
 		private void Construct(
 			IObjectResolver resolver,
-			[Key("stage")] IViewPool<ChartComponent> viewPool,
-			JudgeStorage judgeStorage)
+			JudgeStorage judgeStorage,
+			ILaneBeamService laneBeamService)
 		{
-			this.viewPool = viewPool;
 			this.judgeStorage = judgeStorage;
+			this.laneBeamService = laneBeamService;
 
 			hitEffectPool = new ObjectPool<HitEffectAnimator>(
 				() => hitEffectPrefab.Instantiate
@@ -118,14 +117,12 @@ namespace MusicGame.Gameplay.Scoring.JudgeScore
 
 		private void PlayLaneBeam(IHasJudgeResult<T3JudgeResult> judgeItem)
 		{
-			var component = judgeItem.ComboItem.FromComponent;
-			if (config.Data.TryGetValue(judgeItem.JudgeResult, out var data) &&
-			    component.Parent is not null && viewPool[component.Parent] is var handler &&
-			    handler?.GetPlugin("lane-beam")?.TryScript<LaneBeamPlugin>() is { } laneBeamPlugin)
-			{
-				laneBeamPlugin.LaneBeamColor = data.color;
-				laneBeamPlugin.PlayAnimation();
-			}
+			if (!config.Data.TryGetValue(judgeItem.JudgeResult, out var data)) return;
+			laneBeamService.PlayLaneBeam(
+				judgeItem.ComboItem.FromComponent,
+				judgeItem.ActualTime,
+				judgeItem is HoldEndJudgeItem,
+				data.color);
 		}
 	}
 }

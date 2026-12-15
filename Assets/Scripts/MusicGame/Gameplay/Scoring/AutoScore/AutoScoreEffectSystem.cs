@@ -3,6 +3,7 @@
 using Cysharp.Threading.Tasks;
 using MusicGame.Gameplay.Audio;
 using MusicGame.Gameplay.Chart;
+using MusicGame.Gameplay.Judge.T3;
 using MusicGame.Gameplay.LaneBeam;
 using MusicGame.Gameplay.Level;
 using MusicGame.Models.Note;
@@ -35,6 +36,7 @@ namespace MusicGame.Gameplay.Scoring.AutoScore
 		[Inject, Key("stage")] private IViewPool<ChartComponent> viewPool = default!;
 		[Inject] private IGameAudioPlayer music = default!;
 		[Inject] private AutoScoreSystem system = default!;
+		[Inject] private ILaneBeamService laneBeamService = default!;
 
 		private ObjectPool<HitEffectAnimator> hitEffectPool = default!;
 
@@ -111,11 +113,7 @@ namespace MusicGame.Gameplay.Scoring.AutoScore
 						TempRelease(animator).Forget();
 
 						// LaneBeam
-						if (component.Parent is not null && viewPool[component.Parent] is var handler)
-						{
-							var laneBeamPlugin = handler?.GetPlugin("lane-beam")?.TryScript<LaneBeamPlugin>();
-							laneBeamPlugin?.PlayAnimation();
-						}
+						laneBeamService.PlayLaneBeam(component, item.ExpectedTime, item is HoldEndCombo);
 					}
 				}
 			}

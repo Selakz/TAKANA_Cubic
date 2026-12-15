@@ -65,5 +65,16 @@ namespace MusicGame.Gameplay.Level
 		[Description("LowerThreshold")]
 		[HideInGame]
 		public NotifiableProperty<float> LowerThreshold { get; set; } = new(-5);
+
+		private const float StageWidth = 9f;
+
+		public float GetNoteWidth(float trackWidth, bool isSlide = false)
+		{
+			var baseGap = TrackGap.Value;
+			var gap = !isSlide
+				? baseGap
+				: Mathf.Max(2, 8 * trackWidth / StageWidth) * baseGap;
+			return trackWidth > 2 * gap ? trackWidth - gap : trackWidth;
+		}
 	}
 }
