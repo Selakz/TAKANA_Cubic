@@ -23,7 +23,7 @@ MonoBehaviour:
         prefab: {fileID: 1194706225428846281, guid: ece2ed676a61c8c4a81389f3cde6daa0, type: 3}
     - key: -2147483640
       value:
-        prefab: {fileID: 4084715830090435349, guid: 0848c5981b4ba584a9f0145cf93edf6f, type: 3}
+        prefab: {fileID: 1042971301935002893, guid: dab2bd1807749884ab4a0e206ffb5459, type: 3}
     - key: 1048576
       value:
         prefab: {fileID: 3127251656482245531, guid: 580cc394b3c6d5b4d9e559b506303d2f, type: 3}

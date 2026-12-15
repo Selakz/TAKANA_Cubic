@@ -7,19 +7,19 @@ using UnityEngine;
 namespace T3Framework.Preset.Wrapper
 {
 	[Serializable]
-	public class SpriteRendererModifier : RendererModifier
+	public class SpriteRendererModifier : RendererModifier, ISpriteModifier
 	{
 		[SerializeField] private SpriteRenderer spriteRenderer;
 
 		public sealed override Renderer Value => spriteRenderer;
 
-		public Modifier<Sprite> SpriteModifier
+		public Modifier<Sprite?> SpriteModifier
 		{
 			get
 			{
 				if (spriteModifier is not null) return spriteModifier;
-				var defaultSprite = spriteRenderer.sprite;
-				spriteModifier = new Modifier<Sprite>(
+				Sprite? defaultSprite = spriteRenderer.sprite;
+				spriteModifier = new Modifier<Sprite?>(
 					() => spriteRenderer.sprite,
 					value => spriteRenderer.sprite = value,
 					defaultSprite);
@@ -74,7 +74,7 @@ namespace T3Framework.Preset.Wrapper
 			this.spriteRenderer = spriteRenderer;
 		}
 
-		private Modifier<Sprite>? spriteModifier;
+		private Modifier<Sprite?>? spriteModifier;
 
 		private Modifier<int>? sortingOrderModifier;
 

@@ -1,5 +1,55 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1224251881692730897
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 944984791381842152}
+  - component: {fileID: 4874043640040248358}
+  m_Layer: 0
+  m_Name: FallingHoldViewSystem - S
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &944984791381842152
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1224251881692730897}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7846210670109206269}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4874043640040248358
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1224251881692730897}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 39e663eed8b3f804595d57dfff5cbc02, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: MusicGame::MusicGame.Gameplay.Basic.Falling.FallingHoldViewSystem
+  positionPriority:
+    config: {fileID: 11400000, guid: 4b0f3b0831c9c3044909a5f3fda085cf, type: 2}
+    id: basic
+  holdChunkPrefab:
+    prefab: {fileID: 6273049018556027277, guid: a5c28e45bc4dd8e438480901ce70e956, type: 3}
+  chunkTimeMs: 2000
 --- !u!1 &2050084928279812828
 GameObject:
   m_ObjectHideFlags: 0
@@ -236,6 +286,7 @@ Transform:
   - {fileID: 1735160056541733706}
   - {fileID: 3527823923094655082}
   - {fileID: 4262107956947506790}
+  - {fileID: 944984791381842152}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &7991377360024640565

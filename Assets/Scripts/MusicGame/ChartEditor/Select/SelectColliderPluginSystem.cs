@@ -1,7 +1,6 @@
 #nullable enable
 
 using System.Linq;
-using Cysharp.Threading.Tasks;
 using MusicGame.Gameplay.Audio;
 using MusicGame.Gameplay.Chart;
 using MusicGame.Gameplay.Stage;
@@ -20,7 +19,7 @@ namespace MusicGame.ChartEditor.Select
 		protected override IEventRegistrar[] EnableRegistrars => new IEventRegistrar[]
 		{
 			new ViewPoolPluginRegistrar<ChartComponent>(viewPool, pluginPool, "select-collider",
-				null,
+				OnPluginAdded,
 				data =>
 				{
 					if (skinConfig.Value is not EditorStageSkinConfig config) return false;
@@ -30,22 +29,17 @@ namespace MusicGame.ChartEditor.Select
 			new ViewPoolLifetimeRegistrar<ChartComponent>(pluginPool, handler => new CustomRegistrar(
 				() =>
 				{
-					if (skinConfig.Value is not EditorStageSkinConfig config) return;
 					var data = pluginPool[handler]!;
-					foreach (var pair in config.textureAlignInfos.Value)
-					{
-						if (classifier.IsOfType(data, pair.Key))
-						{
-							var plugin = handler!.Script<SelectColliderPlugin>();
-							plugin.gameObject.layer = pair.Value.colliderLayer;
-							plugin.ColliderModifier.EnabledModifier.Register(
-								isEnabled => isEnabled && data.Model.TimeMax > music.ChartTime, 0);
-							UniTask.DelayFrame(1).ContinueWith(() => plugin.StartAligning(pair.Value));
-							return;
-						}
-					}
+					var plugin = handler.Script<SelectColliderPlugin>();
+					plugin.ColliderModifier.EnabledModifier.Register(
+						isEnabled => isEnabled && data.Model.TimeMax > music.ChartTime, 0);
 				},
-				() => handler.Script<SelectColliderPlugin>().ColliderModifier.EnabledModifier.Unregister(0)))
+				() =>
+				{
+					var plugin = handler.Script<SelectColliderPlugin>();
+					plugin.ResetCollider();
+					plugin.ColliderModifier.EnabledModifier.Unregister(0, true);
+				}), true)
 		};
 
 		// Private
@@ -56,6 +50,22 @@ namespace MusicGame.ChartEditor.Select
 		[Inject, Key("select-collider")] private readonly IViewPool<ChartComponent> pluginPool = default!;
 
 		private readonly IClassifier<T3Flag> classifier = new T3ChartClassifier();
+
+		// Defined Functions
+		private void OnPluginAdded(ChartComponent data)
+		{
+			if (skinConfig.Value is not EditorStageSkinConfig config ||
+			    pluginPool[data] is not { } handler) return;
+			var plugin = handler.Script<SelectColliderPlugin>();
+			foreach (var pair in config.textureAlignInfos.Value)
+			{
+				if (classifier.IsOfType(data, pair.Key))
+				{
+					plugin.Configure(pair.Value);
+					return;
+				}
+			}
+		}
 
 		// System Functions
 		void Update()

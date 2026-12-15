@@ -6,6 +6,11 @@ using UnityEngine;
 
 namespace T3Framework.Preset.Wrapper
 {
+	public interface ISpriteModifier
+	{
+		Modifier<Sprite?> SpriteModifier { get; }
+	}
+
 	[Serializable]
 	public abstract class RendererModifier
 	{

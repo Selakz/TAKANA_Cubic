@@ -6,6 +6,7 @@ using MusicGame.Gameplay.Chart;
 using MusicGame.Gameplay.LaneBeam;
 using MusicGame.Gameplay.Level;
 using MusicGame.Models.Note;
+using MusicGame.Models.Track;
 using T3Framework.Runtime;
 using T3Framework.Runtime.ECS;
 using T3Framework.Runtime.Event;
@@ -95,7 +96,13 @@ namespace MusicGame.Gameplay.Scoring.AutoScore
 					if (lastFrameTime < item.ExpectedTime && thisFrameTime >= item.ExpectedTime)
 					{
 						var animator = hitEffectPool.Get();
+						float x = component.Parent?.Model is ITrack track
+							? track.Movement.GetPos(item.ExpectedTime)
+							: model is ISolitaryNote solitary
+								? solitary.Position
+								: 0f;
 						Vector3 position = viewPool[component]!.transform.position;
+						position.x = viewPool.DefaultTransform.TransformPoint(new Vector3(x, 0, 0)).x;
 						position.y = 0;
 						position.z -= 0.01f;
 						animator.transform.position = position;

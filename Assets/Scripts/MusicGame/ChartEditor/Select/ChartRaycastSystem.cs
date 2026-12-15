@@ -19,9 +19,10 @@ namespace MusicGame.ChartEditor.Select
 		public override ChartComponent? GetData(Collider collider)
 		{
 			if (ChartViewPool is null) return null;
-			var handler = collider.transform.GetComponent<PrefabHandler>()?.Parent ??
-			              collider.transform.parent.parent.parent.GetComponent<PrefabHandler>(); // Falling track chunk
-			return handler is null ? null : ChartViewPool[handler];
+			var handler = collider.GetComponentInParent<PrefabHandler>();
+			if (handler is null) return null;
+			handler = handler.Parent ?? handler;
+			return ChartViewPool[handler];
 		}
 	}
 }

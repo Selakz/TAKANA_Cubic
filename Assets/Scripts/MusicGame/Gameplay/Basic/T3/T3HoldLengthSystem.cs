@@ -24,8 +24,7 @@ namespace MusicGame.Gameplay.Basic.T3
 				() =>
 				{
 					var note = viewPool[handler]!;
-					if (note.Model is not Hold hold) return;
-					var presenter = handler.Script<T3NoteViewPresenter>();
+					if (note.Model is not Hold hold || handler.TryScript<T3NoteViewPresenter>() is not { } presenter) return;
 					foreach (var modifier in presenter.HeightModifiers)
 					{
 						modifier.Register(value => new(value.x,
@@ -36,8 +35,7 @@ namespace MusicGame.Gameplay.Basic.T3
 				() =>
 				{
 					var note = viewPool[handler]!;
-					if (note.Model is not Hold) return;
-					var presenter = handler.Script<T3NoteViewPresenter>();
+					if (note.Model is not Hold || handler.TryScript<T3NoteViewPresenter>() is not { } presenter) return;
 					foreach (var modifier in presenter.HeightModifiers)
 					{
 						modifier.Unregister(lengthPriority, true);

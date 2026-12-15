@@ -12,7 +12,7 @@ using VContainer;
 
 namespace MusicGame.Gameplay.Basic.Falling
 {
-	public class FallingTrackViewPresenter : MonoBehaviour, INoteViewPresenter, IT3ModelViewPresenter
+	public class FallingTrackViewPresenter : MonoBehaviour, INoteViewPresenter, IT3ModelViewPresenter, ICurvedColliderPresenter
 	{
 		// Serializable and Public
 		[field: SerializeField]
@@ -52,10 +52,15 @@ namespace MusicGame.Gameplay.Basic.Falling
 		private readonly ChunkedMeshRendererModifier mainModifier = new();
 		private readonly ChunkedMeshRendererModifier leftLineModifier = new();
 		private readonly ChunkedMeshRendererModifier rightLineModifier = new();
+		private readonly ChunkedColliderModifier colliderModifier = new();
 		private Dictionary<string, RendererModifier>? textures;
 		private Modifier<Color>[]? colorModifiers;
 
 		// Defined Functions
+		public void SetColliderEnabled(bool enabled) => colliderModifier.SetEnabled(enabled);
+
+		public void SetColliderLayer(int layer) => colliderModifier.SetLayer(layer);
+
 		public void AddChunk(int index, Action<int, TrackChunk> initializeChunk)
 		{
 			if (!activeChunks.TryGetValue(index, out var chunk))
@@ -99,6 +104,7 @@ namespace MusicGame.Gameplay.Basic.Falling
 			mainModifier.Attach(chunk.Plane.PlaneRenderer);
 			leftLineModifier.Attach(chunk.LeftLine.LineRenderer);
 			rightLineModifier.Attach(chunk.RightLine.LineRenderer);
+			colliderModifier.Attach(chunk.Plane.PlaneCollider);
 		}
 
 		private void DetachChunk(TrackChunk chunk)
@@ -106,6 +112,7 @@ namespace MusicGame.Gameplay.Basic.Falling
 			mainModifier.Detach(chunk.Plane.PlaneRenderer);
 			leftLineModifier.Detach(chunk.LeftLine.LineRenderer);
 			rightLineModifier.Detach(chunk.RightLine.LineRenderer);
+			colliderModifier.Detach(chunk.Plane.PlaneCollider);
 		}
 
 		// System Functions

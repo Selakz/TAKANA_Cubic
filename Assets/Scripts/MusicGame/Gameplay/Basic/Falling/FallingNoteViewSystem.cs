@@ -40,7 +40,7 @@ namespace MusicGame.Gameplay.Basic.Falling
 				{
 					var component = viewPool[handler]!;
 					if (!T3ChartClassifier.Instance.IsOfType(component, T3Flag.Live | T3Flag.Note) ||
-					    component.Model is not INote note) return;
+					    component.Model is not INote note || note is Hold) return;
 					var presenter = handler.Script<T3NoteViewPresenter>();
 					presenter.PositionModifier.Register(
 						value =>
@@ -72,7 +72,8 @@ namespace MusicGame.Gameplay.Basic.Falling
 				() =>
 				{
 					var note = viewPool[handler]!;
-					if (!T3ChartClassifier.Instance.IsOfType(note, T3Flag.Live | T3Flag.Note)) return;
+					if (!T3ChartClassifier.Instance.IsOfType(note, T3Flag.Live | T3Flag.Note) ||
+					    note.Model is Hold) return;
 					var presenter = handler.Script<T3NoteViewPresenter>();
 					presenter.PositionModifier.Unregister(positionPriority, true);
 					foreach (var modifier in presenter.WidthModifiers)
@@ -95,8 +96,8 @@ namespace MusicGame.Gameplay.Basic.Falling
 		{
 			foreach (var note in viewPool)
 			{
-				if (!T3ChartClassifier.Instance.IsOfType(note, T3Flag.Note)) continue;
-				var presenter = viewPool[note]!.Script<T3NoteViewPresenter>();
+				if (!T3ChartClassifier.Instance.IsOfType(note, T3Flag.Note) || note.Model is Hold ||
+				    viewPool[note]!.TryScript<T3NoteViewPresenter>() is not { } presenter) continue;
 				presenter.PositionModifier.Update();
 				foreach (var modifier in presenter.Textures.Values)
 				{

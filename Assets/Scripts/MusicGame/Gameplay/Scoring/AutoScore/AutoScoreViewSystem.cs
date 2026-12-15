@@ -1,6 +1,8 @@
 #nullable enable
 
 using MusicGame.Gameplay.Audio;
+using MusicGame.Gameplay.Basic;
+using MusicGame.Gameplay.Basic.Falling;
 using MusicGame.Gameplay.Basic.T3;
 using MusicGame.Gameplay.Chart;
 using MusicGame.Models.Note;
@@ -39,7 +41,7 @@ namespace MusicGame.Gameplay.Scoring.AutoScore
 		{
 			if (note.Model is not INote model) return;
 
-			var presenter = viewPool[note]!.Script<T3NoteViewPresenter>();
+			var presenter = viewPool[note]!.Script<IT3ModelViewPresenter>();
 			foreach (var cm in presenter.ColorModifiers)
 			{
 				cm.Register(color => music.ChartTime < model.TimeMax
@@ -54,19 +56,30 @@ namespace MusicGame.Gameplay.Scoring.AutoScore
 
 			if (model is Hold hold)
 			{
-				foreach (var modifier in presenter.HeightModifiers)
+				if (presenter is T3NoteViewPresenter notePresenter)
 				{
-					modifier.Register(value =>
+					foreach (var modifier in notePresenter.HeightModifiers)
 					{
-						if (music.ChartTime < hold.TimeJudge) return value;
-						var y = Mathf.Max(0, hold.TailMovement.GetPos(music.ChartTime));
-						return new(value.x, y);
-					}, heightPriority, true);
-				}
+						modifier.Register(value =>
+						{
+							if (music.ChartTime < hold.TimeJudge) return value;
+							var y = Mathf.Max(0, hold.TailMovement.GetPos(music.ChartTime));
+							return new(value.x, y);
+						}, heightPriority, true);
+					}
 
-				presenter.PositionModifier.Register(
-					pos => music.ChartTime < hold.TimeJudge ? pos : new(pos.x, 0),
-					positionPriority, true);
+					notePresenter.PositionModifier.Register(
+						pos => music.ChartTime < hold.TimeJudge ? pos : new(pos.x, 0),
+						positionPriority, true);
+				}
+				else if (presenter is FallingHoldViewPresenter holdPresenter)
+				{
+					holdPresenter.ClipYModifier.Register(
+						_ => music.ChartTime < hold.TimeJudge
+							? FallingHoldViewPresenter.DefaultClipY
+							: Mathf.Max(0f, -holdPresenter.Position.y),
+						heightPriority, true);
+				}
 			}
 		}
 
@@ -74,14 +87,21 @@ namespace MusicGame.Gameplay.Scoring.AutoScore
 		{
 			if (note.Model is not INote model) return;
 
-			var presenter = viewPool[note]!.Script<T3NoteViewPresenter>();
+			var presenter = viewPool[note]!.Script<IT3ModelViewPresenter>();
 			foreach (var cm in presenter.ColorModifiers) cm.Unregister(baseColorPriority, true);
 			presenter.MainTexture.ColorModifier.Unregister(startColorPriority, true);
 
 			if (model is Hold)
 			{
-				foreach (var modifier in presenter.HeightModifiers) modifier.Unregister(heightPriority, true);
-				presenter.PositionModifier.Unregister(positionPriority, true);
+				if (presenter is T3NoteViewPresenter notePresenter)
+				{
+					foreach (var modifier in notePresenter.HeightModifiers) modifier.Unregister(heightPriority, true);
+					notePresenter.PositionModifier.Unregister(positionPriority, true);
+				}
+				else if (presenter is FallingHoldViewPresenter holdPresenter)
+				{
+					holdPresenter.ClipYModifier.Unregister(heightPriority, true);
+				}
 			}
 		}
 

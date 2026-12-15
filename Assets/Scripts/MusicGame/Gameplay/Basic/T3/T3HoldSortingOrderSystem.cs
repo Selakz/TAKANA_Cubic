@@ -58,7 +58,7 @@ namespace MusicGame.Gameplay.Basic.T3
 					{
 						var component = viewPool[handler]!;
 						if (component.Model is not Hold) return;
-						var presenter = viewPool[component]!.Script<T3NoteViewPresenter>();
+						var presenter = viewPool[component]!.Script<IT3ModelViewPresenter>();
 						var order = holdOrderCalculator.GetLevel(component);
 						foreach (var texture in presenter.Textures.Values)
 						{
@@ -68,7 +68,7 @@ namespace MusicGame.Gameplay.Basic.T3
 					},
 					() =>
 					{
-						if (handler.TryScript<T3NoteViewPresenter>() is not { } presenter) return;
+						if (handler.TryScript<IT3ModelViewPresenter>() is not { } presenter) return;
 						foreach (var texture in presenter.Textures.Values)
 						{
 							texture.SortingOrderModifier.Unregister(sortingOrderPriority);
@@ -114,7 +114,7 @@ namespace MusicGame.Gameplay.Basic.T3
 			foreach (var component in viewPool)
 			{
 				if (component.Model is not Hold) continue;
-				var presenter = viewPool[component]!.Script<T3NoteViewPresenter>();
+				var presenter = viewPool[component]!.Script<IT3ModelViewPresenter>();
 				var order = holdOrderCalculator.GetLevel(component);
 				foreach (var texture in presenter.Textures.Values)
 				{

@@ -2,6 +2,8 @@
 
 using System;
 using MusicGame.Gameplay.Audio;
+using MusicGame.Gameplay.Basic;
+using MusicGame.Gameplay.Basic.Falling;
 using MusicGame.Gameplay.Basic.T3;
 using MusicGame.Gameplay.Chart;
 using MusicGame.Gameplay.Judge;
@@ -67,25 +69,36 @@ namespace MusicGame.Gameplay.Scoring.JudgeScore
 			if (judgeItem.ComboItem.FromComponent is not { Model: INote model } note ||
 			    NotePool[note] is not { } handler) return;
 
-			var presenter = handler.Script<T3NoteViewPresenter>();
+			var presenter = handler.Script<IT3ModelViewPresenter>();
 			presenter.MainTexture.ColorModifier.Assign(Color.clear, startJudgeColorPriority);
 
 			// TODO: This should be done at hold generated
 			if (model is Hold hold)
 			{
-				foreach (var modifier in presenter.HeightModifiers)
+				if (presenter is T3NoteViewPresenter notePresenter)
 				{
-					modifier.Register(value =>
+					foreach (var modifier in notePresenter.HeightModifiers)
 					{
-						if (music.ChartTime < hold.TimeJudge) return value;
-						var y = Mathf.Max(0, hold.TailMovement.GetPos(music.ChartTime));
-						return new(value.x, y);
-					}, heightPriority, true);
-				}
+						modifier.Register(value =>
+						{
+							if (music.ChartTime < hold.TimeJudge) return value;
+							var y = Mathf.Max(0, hold.TailMovement.GetPos(music.ChartTime));
+							return new(value.x, y);
+						}, heightPriority, true);
+					}
 
-				presenter.PositionModifier.Register(
-					pos => music.ChartTime < hold.TimeJudge ? pos : new(pos.x, 0),
-					positionPriority, true);
+					notePresenter.PositionModifier.Register(
+						pos => music.ChartTime < hold.TimeJudge ? pos : new(pos.x, 0),
+						positionPriority, true);
+				}
+				else if (presenter is FallingHoldViewPresenter holdPresenter)
+				{
+					holdPresenter.ClipYModifier.Register(
+						_ => music.ChartTime < hold.TimeJudge
+							? FallingHoldViewPresenter.DefaultClipY
+							: Mathf.Max(0f, -holdPresenter.Position.y),
+						heightPriority, true);
+				}
 
 				var a = judgeItem is
 					IHasJudgeResult<T3JudgeResult> { JudgeResult: T3JudgeResult.EarlyMiss or T3JudgeResult.LateMiss }
@@ -108,17 +121,25 @@ namespace MusicGame.Gameplay.Scoring.JudgeScore
 		{
 			if (note.Model is not INote model) return;
 
-			var presenter = NotePool[note]!.Script<T3NoteViewPresenter>();
+			var presenter = NotePool[note]!.Script<IT3ModelViewPresenter>();
 			presenter.MainTexture.ColorModifier.Unregister(startJudgeColorPriority);
 
 			if (model is Hold)
 			{
-				foreach (var modifier in presenter.HeightModifiers)
+				if (presenter is T3NoteViewPresenter notePresenter)
 				{
-					modifier.Unregister(heightPriority, true);
+					foreach (var modifier in notePresenter.HeightModifiers)
+					{
+						modifier.Unregister(heightPriority, true);
+					}
+
+					notePresenter.PositionModifier.Unregister(positionPriority, true);
+				}
+				else if (presenter is FallingHoldViewPresenter holdPresenter)
+				{
+					holdPresenter.ClipYModifier.Unregister(heightPriority, true);
 				}
 
-				presenter.PositionModifier.Unregister(positionPriority, true);
 				foreach (var cm in presenter.ColorModifiers) cm.Unregister(missHoldColorPriority, true);
 			}
 		}

@@ -102,11 +102,14 @@ namespace MusicGame.ChartEditor.Select
 				{
 					foreach (var textures in pair.Value)
 					{
-						if (presenter.Textures.TryGetValue(textures.Key, out var modifier) &&
-						    modifier is SpriteRendererModifier srm)
+						if (presenter.Textures.TryGetValue(textures.Key, out var modifier))
 						{
-							srm.SpriteModifier.Register(_ => textures.Value, noteSpritePriority.Value);
-							srm.SortingOrderModifier.Register(value => value + 1, noteSortingOrderPriority.Value);
+							if (modifier is ISpriteModifier sm)
+							{
+								sm.SpriteModifier.Register(_ => textures.Value, noteSpritePriority.Value);
+							}
+
+							modifier.SortingOrderModifier.Register(value => value + 1, noteSortingOrderPriority.Value);
 						}
 					}
 				}
@@ -130,11 +133,14 @@ namespace MusicGame.ChartEditor.Select
 				{
 					foreach (var textures in pair.Value)
 					{
-						if (presenter.Textures.TryGetValue(textures.Key, out var modifier) &&
-						    modifier is SpriteRendererModifier srm)
+						if (presenter.Textures.TryGetValue(textures.Key, out var modifier))
 						{
-							srm.SpriteModifier.Unregister(noteSpritePriority.Value);
-							srm.SortingOrderModifier.Unregister(noteSortingOrderPriority.Value);
+							if (modifier is ISpriteModifier sm)
+							{
+								sm.SpriteModifier.Unregister(noteSpritePriority.Value);
+							}
+
+							modifier.SortingOrderModifier.Unregister(noteSortingOrderPriority.Value);
 						}
 					}
 				}
