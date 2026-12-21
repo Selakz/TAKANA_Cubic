@@ -1,12 +1,11 @@
 #nullable enable
 
 using System.Linq;
+using MusicGame.Utility.UI;
 using T3Framework.Preset.Event;
 using T3Framework.Runtime.Event;
-using T3Framework.Runtime.Input;
 using T3Framework.Runtime.Serialization.Inspector;
 using T3Framework.Runtime.VContainer;
-using T3Framework.Static;
 using UnityEngine;
 using UnityEngine.UI;
 using VContainer;
@@ -18,7 +17,7 @@ namespace MusicGame.EditorTutorial
 	{
 		// Serializable and Public
 		[SerializeField] private InspectorDictionary<Button, string> tutorialButtons = default!;
-		[SerializeField] private GameObject tutorialPanel = default!;
+		[SerializeField] private RectTransform stagePanelContent = default!;
 
 		// Event Registrars
 		protected override IEventRegistrar[] EnableRegistrars => new IEventRegistrar[]
@@ -38,12 +37,13 @@ namespace MusicGame.EditorTutorial
 
 		// Private
 		[Inject] private readonly DialogueRunner dialogueRunner = default!;
+		[Inject] private readonly TutorialTaskDispatcher tutorialTaskDispatcher = default!;
 
 		// Defined Functions
 		private void OpenTutorial(string tutorialName)
 		{
-			tutorialPanel.SetActive(false);
-			ISingleton<InputManager>.Instance.GlobalInputEnabled.Value = false;
+			DockPanelUtility.TryActivateTab(stagePanelContent);
+			tutorialTaskDispatcher.SetInputBlocked(true);
 			dialogueRunner.StartDialogue(tutorialName);
 		}
 	}

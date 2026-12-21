@@ -1,8 +1,10 @@
 #nullable enable
 
 using MusicGame.ChartEditor.Message;
+using MusicGame.Gameplay.Level;
 using T3Framework.Runtime.Log;
 using T3Framework.Runtime.VContainer;
+using T3Framework.Static.Event;
 using UnityEngine;
 using VContainer;
 
@@ -15,6 +17,8 @@ namespace MusicGame.ChartEditor.Level
 		public override void SelfInstall(IContainerBuilder builder)
 		{
 			builder.RegisterInstance(messageBox);
+			builder.RegisterInstance(new NotifiableProperty<SongInfo?>(null))
+				.As<NotifiableProperty<SongInfo?>>();
 		}
 
 		// Event Handlers

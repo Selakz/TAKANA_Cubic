@@ -303,7 +303,7 @@ MonoBehaviour:
   tabsParent: {fileID: 1962824820841215156}
   contentParent: {fileID: 224556564501171762}
   closeButton: {fileID: 114270162404285248}
-  headerHeight: 200
+  headerHeight: 50
   m_tabNormalColor: {r: 0.9215687, g: 1, b: 1, a: 1}
   m_tabNormalTextColor: {r: 0, g: 0, b: 0, a: 0}
   m_tabSelectedColor: {r: 0.92156863, g: 1, b: 1, a: 1}
@@ -322,6 +322,7 @@ GameObject:
   - component: {fileID: 1908261948154858974}
   - component: {fileID: 4077111996085182899}
   - component: {fileID: 9154971686183845597}
+  - component: {fileID: 8265563957693908634}
   m_Layer: 5
   m_Name: Scroll View
   m_TagString: Untagged
@@ -400,6 +401,36 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_panel: {fileID: 3488654396485130405}
+--- !u!114 &8265563957693908634
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1456629508670339329}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.73333335, g: 0.81960785, b: 0.81960785, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
 --- !u!1 &7489114314950597705
 GameObject:
   m_ObjectHideFlags: 0
@@ -576,7 +607,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.11372549, g: 0.11372549, b: 0.11372549, a: 1}
+  m_Color: {r: 0.73333335, g: 0.81960785, b: 0.81960785, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1

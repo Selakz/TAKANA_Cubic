@@ -31,15 +31,16 @@ namespace MusicGame.EditorEntry.UI
 		// Event Registrars
 		protected override IEventRegistrar[] EnableRegistrars => new IEventRegistrar[]
 		{
-			new PropertyRegistrar<LevelInfo?>(levelInfo, info =>
+			new PropertyRegistrar<SongInfo?>(songInfo, song =>
 			{
-				if (info != null) SyncCustomToggles(info);
+				if (song != null) SyncCustomToggles(song);
 			}),
 			new ButtonRegistrar(addButton, AddCustomDifficulty)
 		};
 
 		// Private
 		[Inject] private NotifiableProperty<LevelInfo?> levelInfo = default!;
+		[Inject] private NotifiableProperty<SongInfo?> songInfo = default!;
 		[Inject] private EditorLevelSaver levelSaver = default!;
 		[Inject] private EditorLevelLoader levelLoader = default!;
 		[Inject] private MessageBox messageBox = default!;
@@ -51,11 +52,11 @@ namespace MusicGame.EditorEntry.UI
 		// Defined Functions
 		private void AddCustomDifficulty()
 		{
-			var info = levelInfo.Value;
-			if (info?.SongInfo == null) return;
+			var song = songInfo.Value;
+			if (song is null) return;
 
-			var id = DifficultyCatalog.NextCustomId(info.SongInfo);
-			info.SongInfo.Difficulties[id] = new DifficultyInfo
+			var id = DifficultyCatalog.NextCustomId(song);
+			song.Difficulties[id] = new DifficultyInfo
 			{
 				IsCustom = true,
 				Name = DefaultCustomDifficultyName,
@@ -64,44 +65,44 @@ namespace MusicGame.EditorEntry.UI
 			};
 
 			levelSaver.SaveSettings();
-			SyncCustomToggles(info);
+			songInfo.ForceNotify();
 		}
 
 		private void OnNameChanged(int id, string value)
 		{
-			var info = levelInfo.Value;
-			if (info?.SongInfo == null) return;
-			if (!info.SongInfo.Difficulties.TryGetValue(id, out var difficultyInfo)) return;
+			var song = songInfo.Value;
+			if (song is null) return;
+			if (!song.Difficulties.TryGetValue(id, out var difficultyInfo)) return;
 
 			difficultyInfo.Name = value;
 			levelSaver.SaveSettings();
-			if (customRows.TryGetValue(id, out var row)) row.nameInputField.SetTextWithoutNotify(value);
+			songInfo.ForceNotify();
 		}
 
 		private void OnPickColor(int id)
 		{
-			var info = levelInfo.Value;
-			if (info?.SongInfo == null) return;
-			if (!info.SongInfo.Difficulties.TryGetValue(id, out var difficultyInfo)) return;
+			var song = songInfo.Value;
+			if (song is null) return;
+			if (!song.Difficulties.TryGetValue(id, out var difficultyInfo)) return;
 
 			ColorPickingManager.Instance.PickColor(difficultyInfo.Color, color =>
 			{
-				var current = levelInfo.Value;
-				if (current?.SongInfo == null) return;
-				if (!current.SongInfo.Difficulties.TryGetValue(id, out var target)) return;
+				var current = songInfo.Value;
+				if (current is null) return;
+				if (!current.Difficulties.TryGetValue(id, out var target)) return;
 
 				target.Color = color;
-				if (customRows.TryGetValue(id, out var row)) row.colorIndicator.color = color;
 				levelSaver.SaveSettings();
+				songInfo.ForceNotify();
 			});
 		}
 
 		private void OnDeleteRequested(int id)
 		{
-			var info = levelInfo.Value;
-			if (info?.SongInfo == null) return;
+			var song = songInfo.Value;
+			if (song is null) return;
 
-			var name = info.SongInfo.Difficulties.TryGetValue(id, out var difficultyInfo)
+			var name = song.Difficulties.TryGetValue(id, out var difficultyInfo)
 				? difficultyInfo.Name
 				: id.ToString();
 			messageBox.ShowConfirmAndCancel("EditorEntry_DeleteCustomDifficultyConfirm", choice =>
@@ -113,10 +114,11 @@ namespace MusicGame.EditorEntry.UI
 		private void DeleteCustomDifficulty(int id)
 		{
 			var info = levelInfo.Value;
-			if (info?.SongInfo == null) return;
+			var song = songInfo.Value;
+			if (info is null || song is null) return;
 
 			var wasCurrent = info.Difficulty == id;
-			info.SongInfo.Difficulties.Remove(id);
+			song.Difficulties.Remove(id);
 
 			var projectSetting = ISetting<T3ProjSetting>.Load(info.LevelPath);
 			var chartName = projectSetting.GetChartFileName(id);
@@ -125,11 +127,11 @@ namespace MusicGame.EditorEntry.UI
 			DeleteIfExists(Path.Combine(folder, $"{chartName}.editing.json"));
 
 			levelSaver.SaveSettings();
-			SyncCustomToggles(info);
+			songInfo.ForceNotify();
 
 			// Deleting the difficulty being edited must move the editor onto another one.
 			if (wasCurrent)
-				levelLoader.LoadLevel(folder, info.SongInfo.Difficulties.Keys.DefaultIfEmpty(3).Max());
+				levelLoader.LoadLevel(folder, song.Difficulties.Keys.DefaultIfEmpty(3).Max());
 
 			void DeleteIfExists(string path)
 			{
@@ -137,9 +139,9 @@ namespace MusicGame.EditorEntry.UI
 			}
 		}
 
-		private void SyncCustomToggles(LevelInfo info)
+		private void SyncCustomToggles(SongInfo song)
 		{
-			var ids = DifficultyCatalog.GetCustomIds(info.SongInfo);
+			var ids = DifficultyCatalog.GetCustomIds(song);
 
 			foreach (var id in new List<int>(customRows.Keys))
 			{
@@ -148,12 +150,12 @@ namespace MusicGame.EditorEntry.UI
 
 			foreach (var id in ids)
 			{
-				if (customRows.ContainsKey(id)) RefreshRow(id, info);
-				else CreateRow(id, info);
+				if (customRows.ContainsKey(id)) RefreshRow(id, song);
+				else CreateRow(id, song);
 			}
 		}
 
-		private void CreateRow(int id, LevelInfo info)
+		private void CreateRow(int id, SongInfo song)
 		{
 			var rowObject = Instantiate(customTogglePrefab, toggleParent);
 			rowObject.name = $"CustomDifficultyToggle_{id}";
@@ -179,13 +181,13 @@ namespace MusicGame.EditorEntry.UI
 				difficultyText = ui.NameInputField.textComponent,
 				levelInputField = ui.LevelInputField
 			});
-			RefreshRow(id, info);
+			RefreshRow(id, song);
 		}
 
-		private void RefreshRow(int id, LevelInfo info)
+		private void RefreshRow(int id, SongInfo song)
 		{
 			if (!customRows.TryGetValue(id, out var row)) return;
-			info.SongInfo.Difficulties.TryGetValue(id, out var difficultyInfo);
+			song.Difficulties.TryGetValue(id, out var difficultyInfo);
 			row.nameInputField.SetTextWithoutNotify(difficultyInfo?.Name ?? string.Empty);
 			row.colorIndicator.color = difficultyInfo?.Color ?? Color.white;
 		}

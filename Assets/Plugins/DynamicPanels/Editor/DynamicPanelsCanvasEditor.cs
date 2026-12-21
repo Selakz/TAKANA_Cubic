@@ -31,6 +31,7 @@ namespace DynamicPanels
 		private SerializedProperty minimumFreeSpace;
 		private SerializedProperty freeSpaceTargetTransform;
 		private SerializedProperty preventDetachingLastDockedPanel;
+		private SerializedProperty preventFloatingPanels;
 		private SerializedProperty panelResizableAreaLength;
 		private SerializedProperty canvasAnchorZoneLength;
 		private SerializedProperty panelAnchorZoneLength;
@@ -47,6 +48,7 @@ namespace DynamicPanels
 			minimumFreeSpace = serializedObject.FindProperty("minimumFreeSpace");
 			freeSpaceTargetTransform = serializedObject.FindProperty("freeSpaceTargetTransform");
 			preventDetachingLastDockedPanel = serializedObject.FindProperty("PreventDetachingLastDockedPanel");
+			preventFloatingPanels = serializedObject.FindProperty("PreventFloatingPanels");
 			panelResizableAreaLength = serializedObject.FindProperty("m_panelResizableAreaLength");
 			canvasAnchorZoneLength = serializedObject.FindProperty("m_canvasAnchorZoneLength");
 			panelAnchorZoneLength = serializedObject.FindProperty("m_panelAnchorZoneLength");
@@ -110,6 +112,7 @@ namespace DynamicPanels
 			GUI.enabled = guiEnabled;
 			EditorGUI.indentLevel--;
 			EditorGUILayout.PropertyField(preventDetachingLastDockedPanel);
+			EditorGUILayout.PropertyField(preventFloatingPanels);
 			EditorGUILayout.PropertyField(panelResizableAreaLength);
 			EditorGUILayout.PropertyField(canvasAnchorZoneLength);
 			EditorGUILayout.PropertyField(panelAnchorZoneLength);

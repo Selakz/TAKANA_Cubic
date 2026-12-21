@@ -59,6 +59,7 @@ namespace MusicGame.ChartEditor.Message
 
 		private bool isOpen;
 		private bool isSubmitting;
+		private IDisposable? inputDisableHandle;
 		private ExceptionTimeRange[] timeRanges = Array.Empty<ExceptionTimeRange>();
 
 		// Defined Functions
@@ -82,7 +83,7 @@ namespace MusicGame.ChartEditor.Message
 
 			isOpen = true;
 			root.SetActive(true);
-			ISingleton<InputManager>.Instance.GlobalInputEnabled.Value = false;
+			inputDisableHandle ??= ISingleton<InputManager>.Instance.DisableInput();
 		}
 
 		public void Close()
@@ -91,7 +92,8 @@ namespace MusicGame.ChartEditor.Message
 
 			isOpen = false;
 			root.SetActive(false);
-			ISingleton<InputManager>.Instance.GlobalInputEnabled.Value = true;
+			inputDisableHandle?.Dispose();
+			inputDisableHandle = null;
 		}
 
 		private void RefreshTimeRangeOptions()
@@ -244,10 +246,8 @@ namespace MusicGame.ChartEditor.Message
 		protected override void OnDestroy()
 		{
 			base.OnDestroy();
-			if (isOpen)
-			{
-				ISingleton<InputManager>.Instance.GlobalInputEnabled.Value = true;
-			}
+			inputDisableHandle?.Dispose();
+			inputDisableHandle = null;
 		}
 	}
 }

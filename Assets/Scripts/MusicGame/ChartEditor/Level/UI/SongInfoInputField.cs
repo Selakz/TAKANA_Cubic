@@ -26,11 +26,8 @@ namespace MusicGame.ChartEditor.Level.UI
 
 		protected override IEventRegistrar[] EnableRegistrars => new IEventRegistrar[]
 		{
-			new PropertyRegistrar<LevelInfo?>(levelInfo, (_, _) =>
-			{
-				var info = levelInfo.Value;
-				if (info != null) UpdateUI(info);
-			}),
+			new PropertyRegistrar<LevelInfo?>(levelInfo, UpdateUI),
+			new PropertyRegistrar<SongInfo?>(songInfo, UpdateUI),
 			new InputFieldRegistrar(
 				musicNameInputField, InputFieldRegistrar.RegisterTarget.OnEndEdit, OnMusicNameInputFieldEndEdit),
 			new InputFieldRegistrar(
@@ -45,24 +42,31 @@ namespace MusicGame.ChartEditor.Level.UI
 
 		// Private
 		private NotifiableProperty<LevelInfo?> levelInfo = default!;
+		private NotifiableProperty<SongInfo?> songInfo = default!;
 
-		private void UpdateUI(LevelInfo levelInfo)
+		private void UpdateUI()
 		{
-			musicNameInputField.SetTextWithoutNotify(levelInfo.SongInfo.Title[Language.English]);
-			composerInputField.SetTextWithoutNotify(levelInfo.SongInfo.Composer[Language.English]);
-			var difficulties = levelInfo.SongInfo.Difficulties;
-			difficulties.AddIf(levelInfo.Difficulty, new(), !difficulties.ContainsKey(levelInfo.Difficulty));
-			charterInputField.SetTextWithoutNotify(difficulties[levelInfo.Difficulty].Charter[Language.English]);
-			illustratorInputField.SetTextWithoutNotify(levelInfo.SongInfo.Illustrator[Language.English]);
-			bpmDisplayInputField.SetTextWithoutNotify(levelInfo.SongInfo.BpmDisplay);
+			var info = levelInfo.Value;
+			var song = songInfo.Value;
+			if (info is null || song is null) return;
+
+			musicNameInputField.SetTextWithoutNotify(song.Title[Language.English]);
+			composerInputField.SetTextWithoutNotify(song.Composer[Language.English]);
+			var difficulties = song.Difficulties;
+			difficulties.AddIf(info.Difficulty, new(), !difficulties.ContainsKey(info.Difficulty));
+			charterInputField.SetTextWithoutNotify(difficulties[info.Difficulty].Charter[Language.English]);
+			illustratorInputField.SetTextWithoutNotify(song.Illustrator[Language.English]);
+			bpmDisplayInputField.SetTextWithoutNotify(song.BpmDisplay);
 		}
 
 		// Constructor
 		[Inject]
 		private void Construct(
-			NotifiableProperty<LevelInfo?> levelInfo)
+			NotifiableProperty<LevelInfo?> levelInfo,
+			NotifiableProperty<SongInfo?> songInfo)
 		{
 			this.levelInfo = levelInfo;
+			this.songInfo = songInfo;
 		}
 
 		public void SelfInstall(IContainerBuilder builder) => builder.RegisterComponent(this);
@@ -70,50 +74,51 @@ namespace MusicGame.ChartEditor.Level.UI
 		// Event Handlers
 		private void OnMusicNameInputFieldEndEdit(string content)
 		{
-			var info = levelInfo.Value;
-			if (info?.SongInfo != null)
-			{
-				info.SongInfo.Title[Language.English] = content;
-			}
+			var song = songInfo.Value;
+			if (song is null) return;
+
+			song.Title[Language.English] = content;
+			songInfo.ForceNotify();
 		}
 
 		private void OnComposerInputFieldEndEdit(string content)
 		{
-			var info = levelInfo.Value;
-			if (info?.SongInfo != null)
-			{
-				info.SongInfo.Composer[Language.English] = content;
-			}
+			var song = songInfo.Value;
+			if (song is null) return;
+
+			song.Composer[Language.English] = content;
+			songInfo.ForceNotify();
 		}
 
 		private void OnCharterInputFieldEndEdit(string content)
 		{
 			var info = levelInfo.Value;
-			if (info?.SongInfo != null)
-			{
-				var difficulty = info.Difficulty;
-				var difficulties = info.SongInfo.Difficulties;
-				difficulties.AddIf(difficulty, new(), !difficulties.ContainsKey(difficulty));
-				difficulties[difficulty].Charter[Language.English] = content;
-			}
+			var song = songInfo.Value;
+			if (info is null || song is null) return;
+
+			var difficulty = info.Difficulty;
+			var difficulties = song.Difficulties;
+			difficulties.AddIf(difficulty, new(), !difficulties.ContainsKey(difficulty));
+			difficulties[difficulty].Charter[Language.English] = content;
+			songInfo.ForceNotify();
 		}
 
 		private void OnIllustratorInputFieldEndEdit(string content)
 		{
-			var info = levelInfo.Value;
-			if (info?.SongInfo != null)
-			{
-				info.SongInfo.Illustrator[Language.English] = content;
-			}
+			var song = songInfo.Value;
+			if (song is null) return;
+
+			song.Illustrator[Language.English] = content;
+			songInfo.ForceNotify();
 		}
 
 		private void OnBpmDisplayInputFieldEndEdit(string content)
 		{
-			var info = levelInfo.Value;
-			if (info?.SongInfo != null)
-			{
-				info.SongInfo.BpmDisplay = content;
-			}
+			var song = songInfo.Value;
+			if (song is null) return;
+
+			song.BpmDisplay = content;
+			songInfo.ForceNotify();
 		}
 	}
 }

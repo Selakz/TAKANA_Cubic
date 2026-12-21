@@ -404,7 +404,7 @@ namespace DynamicPanels
 
 		private void OnDisable()
 		{
-			if( Group != null && Canvas.gameObject.activeInHierarchy )
+			if( Group != null && Canvas.gameObject.activeInHierarchy && ( !Canvas.PreventFloatingPanels || Internal.IsDummy ) )
 				Canvas.UnanchoredPanelGroup.AddElement( this );
 
 			if( !Internal.IsDummy )
@@ -452,6 +452,9 @@ namespace DynamicPanels
 			int thisTabIndex = GetTabIndex( tabContent );
 			if( thisTabIndex == -1 )
 			{
+				Panel oldPanel = null;
+				int oldTabIndex = -1;
+
 				PanelTab tab = PanelUtils.GetAssociatedTab( tabContent );
 				if( !tab )
 				{
@@ -466,12 +469,13 @@ namespace DynamicPanels
 				}
 				else
 				{
+					oldPanel = tab.Panel;
+					oldTabIndex = tab.Index;
+
 					tabs.Insert( tabIndex, tab );
 
 					tab.Internal.RectTransform.SetParent( null, false ); // workaround for a rare internal Unity crash
 					tab.Internal.RectTransform.SetParent( tabsParent, false );
-
-					tab.Panel.Internal.RemoveTab( tab.Index, false );
 				}
 
 				tab.Internal.Initialize( this, tabContent );
@@ -479,6 +483,9 @@ namespace DynamicPanels
 
 				tabContent.SetParent( null, false ); // workaround for a rare internal Unity crash
 				tabContent.SetParent( contentParent, false );
+
+				if( oldPanel != null )
+					oldPanel.Internal.RemoveTab( oldTabIndex, false );
 
 				Internal.RecalculateMinSize();
 			}

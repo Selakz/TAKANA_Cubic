@@ -32,19 +32,33 @@ namespace MusicGame.EditorTutorial
 		[Inject] private IGameAudioPlayer audioPlayer = default!;
 
 		private readonly Dictionary<string, List<Func<YarnTask>>> dispatchedTasks = new();
+		private IDisposable? inputDisableHandle;
 
 		// Defined Functions
+		public void SetInputBlocked(bool blocked)
+		{
+			if (blocked)
+			{
+				inputDisableHandle ??= ISingleton<InputManager>.Instance.DisableInput();
+			}
+			else
+			{
+				inputDisableHandle?.Dispose();
+				inputDisableHandle = null;
+			}
+		}
+
 		public async YarnTask Dispatch(string taskName, bool openForEdit = false)
 		{
 			if (!dispatchedTasks.TryGetValue(taskName, out List<Func<YarnTask>> tasks)) return;
 
 			audioPlayer.Pause();
 			canvas.SetActive(!openForEdit);
-			ISingleton<InputManager>.Instance.GlobalInputEnabled.Value = openForEdit;
+			SetInputBlocked(!openForEdit);
 			await YarnTask.WhenAll(tasks.Select(task => task.Invoke()));
 
 			canvas.SetActive(true);
-			ISingleton<InputManager>.Instance.GlobalInputEnabled.Value = false;
+			SetInputBlocked(true);
 		}
 
 		public YarnTask Complete(string tutorialName)
@@ -53,7 +67,7 @@ namespace MusicGame.EditorTutorial
 			if (!completedTutorials.Value.Contains(tutorialName)) completedTutorials.Value.Add(tutorialName);
 			completedTutorials.ForceNotify();
 			ISingletonSetting<TutorialInfo>.SaveInstance();
-			ISingleton<InputManager>.Instance.GlobalInputEnabled.Value = true;
+			SetInputBlocked(false);
 			ISingleton<InputManager>.Instance.AllowAll();
 			return YarnTask.CompletedTask;
 		}
@@ -61,6 +75,13 @@ namespace MusicGame.EditorTutorial
 		public IEventRegistrar Registrar(string taskName, Func<YarnTask> task)
 		{
 			return new TutorialTaskRegistrar(this, taskName, task);
+		}
+
+		// System Functions
+		protected override void OnDestroy()
+		{
+			SetInputBlocked(false);
+			base.OnDestroy();
 		}
 
 		private class TutorialTaskRegistrar : IEventRegistrar

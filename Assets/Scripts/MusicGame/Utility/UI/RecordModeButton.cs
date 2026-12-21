@@ -4,7 +4,6 @@ using T3Framework.Preset.DataContainers;
 using T3Framework.Preset.Event;
 using T3Framework.Runtime;
 using T3Framework.Runtime.Event;
-using T3Framework.Runtime.Log;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -14,24 +13,12 @@ namespace MusicGame.ChartEditor.Record.UI
 	{
 		// Serializable and Public
 		[SerializeField] private Button button = default!;
-		[SerializeField] private Camera playfieldCamera = default!;
-		[SerializeField] private Rect viewportRect;
 		[SerializeField] private BoolDataContainer isInRecordModeDataContainer = default!;
-		[SerializeField] private GameObject editorCanvas = default!;
-		[SerializeField] private GameObject fullScreenCanvas = default!;
 
 		protected override IEventRegistrar[] EnableRegistrars => new IEventRegistrar[]
 		{
 			new ButtonRegistrar(button, () =>
-			{
-				isInRecordModeDataContainer.Property.Value = !isInRecordModeDataContainer.Property.Value;
-				var isInRecordMode = isInRecordModeDataContainer.Property.Value;
-				editorCanvas.SetActive(!isInRecordMode);
-				fullScreenCanvas.SetActive(isInRecordMode);
-				playfieldCamera.rect = isInRecordMode ? new Rect(0, 0, 1, 1) : viewportRect;
-
-				if (isInRecordMode) T3Logger.Log("Notice", "App_RecordModeHint", T3LogType.Info);
-			})
+				isInRecordModeDataContainer.Property.Value = !isInRecordModeDataContainer.Property.Value)
 		};
 	}
 }

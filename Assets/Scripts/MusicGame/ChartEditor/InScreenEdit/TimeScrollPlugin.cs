@@ -31,7 +31,7 @@ namespace MusicGame.ChartEditor.InScreenEdit
 			if (y == 0) return;
 
 			// Manually judge
-			if (!ISingleton<InputManager>.Instance.GlobalInputEnabled ||
+			if (!ISingleton<InputManager>.Instance.IsGlobalInputEnabled ||
 			    music.Clip == null ||
 			    !levelCamera.ContainsScreenPoint(Mouse.current.position.ReadValue())) return;
 			

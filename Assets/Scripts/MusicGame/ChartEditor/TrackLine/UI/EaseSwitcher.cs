@@ -2,13 +2,11 @@
 
 using System.Collections.Generic;
 using System.Linq;
-using Cysharp.Threading.Tasks;
+using MusicGame.Utility.UI;
 using T3Framework.Preset.Event;
 using T3Framework.Runtime.Event;
 using T3Framework.Runtime.Input;
-using T3Framework.Runtime.Movement;
 using T3Framework.Runtime.Serialization.Inspector;
-using T3Framework.Runtime.Threading;
 using T3Framework.Runtime.VContainer;
 using T3Framework.Static.Event;
 using UnityEngine;
@@ -22,10 +20,7 @@ namespace MusicGame.ChartEditor.TrackLine.UI
 	{
 		// Serializable and Public
 		[SerializeField] private InspectorDictionary<int, Toggle> easeToggles = default!;
-		[SerializeField] private int closeDelayMs = 1500;
-		[SerializeField] private RectTransform panelRoot = default!;
-		[SerializeField] private FloatMovementContainer openMovement = default!;
-		[SerializeField] private FloatMovementContainer closeMovement = default!;
+		[SerializeField] private RectTransform toolsPanelContent = default!;
 
 		protected override IEventRegistrar[] EnableRegistrars => new IEventRegistrar[]
 		{
@@ -39,7 +34,7 @@ namespace MusicGame.ChartEditor.TrackLine.UI
 			new InputRegistrar("CurveSwitch", "SwitchToBack", () => ChangeEase(8)),
 			new InputRegistrar("CurveSwitch", "SwitchToElastic", () => ChangeEase(9)),
 			new InputRegistrar("CurveSwitch", "SwitchToBounce", () => ChangeEase(0)),
-			new InputRegistrar("CurveSwitch", "CheckCurve", CheckEase),
+			new InputRegistrar("CurveSwitch", "CheckCurve", () => DockPanelUtility.TryActivateTab(toolsPanelContent)),
 
 			new PropertyRegistrar<int>(easeId, id =>
 			{
@@ -57,11 +52,7 @@ namespace MusicGame.ChartEditor.TrackLine.UI
 				{
 					registrars.Add(new ToggleRegistrar(toggle, isOn =>
 					{
-						if (isOn)
-						{
-							closeRcts.CancelAndReset();
-							ChangeEase(id);
-						}
+						if (isOn) ChangeEase(id);
 					}));
 				}
 
@@ -70,10 +61,7 @@ namespace MusicGame.ChartEditor.TrackLine.UI
 		};
 
 		// Private
-		private readonly ReusableCancellationTokenSource closeRcts = new();
-
 		private NotifiableProperty<int> easeId = default!;
-		private bool isOpening = false;
 
 		// Defined Functions
 		[Inject]
@@ -87,36 +75,6 @@ namespace MusicGame.ChartEditor.TrackLine.UI
 		private void ChangeEase(int id)
 		{
 			easeId.Value = id;
-			Open();
-			WaitForClose();
-		}
-
-		private void CheckEase()
-		{
-			Open();
-			WaitForClose();
-		}
-
-		private void Open()
-		{
-			if (isOpening) return;
-			isOpening = true;
-			easeToggles.Value[easeId.Value].SetIsOnWithoutNotify(true);
-			EventSystem.current.SetSelectedGameObject(easeToggles.Value[easeId.Value].gameObject);
-			openMovement.Move(() => panelRoot.anchoredPosition.y, y => panelRoot.anchoredPosition = new Vector2(0, y));
-		}
-
-		private void Close()
-		{
-			isOpening = false;
-			closeRcts.CancelAndReset();
-			closeMovement.Move(() => panelRoot.anchoredPosition.y, y => panelRoot.anchoredPosition = new Vector2(0, y));
-			EventSystem.current.SetSelectedGameObject(null);
-		}
-
-		private void WaitForClose()
-		{
-			UniTask.Delay(closeDelayMs, cancellationToken: closeRcts.Token).ContinueWith(Close).Forget();
 		}
 	}
 }

@@ -1,6 +1,6 @@
-// Modified from Arcade-Plus: https://github.com/yojohanshinwataikei/Arcade-plus
-
 #nullable enable
+
+// Modified from Arcade-Plus: https://github.com/yojohanshinwataikei/Arcade-plus
 
 using System;
 using System.Collections.Generic;
@@ -8,6 +8,7 @@ using System.IO;
 using T3Framework.Preset.Event;
 using T3Framework.Runtime.ECS;
 using T3Framework.Runtime.Event;
+using T3Framework.Runtime.Event.UI;
 using T3Framework.Runtime.Input;
 using T3Framework.Runtime.Serialization.Inspector;
 using T3Framework.Runtime.VContainer;
@@ -48,6 +49,7 @@ namespace App.Rebind
 		[SerializeField] private Transform defaultTransform = default!;
 
 		[SerializeField] private Button resetButton = default!;
+		[SerializeField] private LifetimeListener panelLifetimeListener = default!;
 
 		// Event Registrars
 		protected override IEventRegistrar[] EnableRegistrars => new IEventRegistrar[]
@@ -57,7 +59,7 @@ namespace App.Rebind
 				{
 					var data = viewPool[handler]!;
 					if (itemViewParents.Value.TryGetValue(data.ActionMapName, out var parent))
-						handler.transform.SetParent(parent);
+						handler.transform.SetParent(parent, false);
 
 					var action = GetInputAction(data.ActionMapName, data.ActionName);
 					if (action == null) return;
@@ -80,20 +82,35 @@ namespace App.Rebind
 				})),
 			new ButtonRegistrar(resetButton, () =>
 			{
+				CancelCurrentOperation();
 				if (ActionAsset is not null)
 				{
-					ActionAsset.RemoveAllBindingOverrides();
+					var wasEnabled = ActionAsset.enabled;
+					if (wasEnabled) ActionAsset.Disable();
+					try
+					{
+						ActionAsset.RemoveAllBindingOverrides();
+					}
+					finally
+					{
+						if (wasEnabled) ActionAsset.Enable();
+					}
+
 					var bindingsPath = Path.Combine(Application.persistentDataPath, pathInPersistent);
 					File.WriteAllText(bindingsPath, ActionAsset.SaveBindingOverridesAsJson());
 					foreach (var data in viewPool)
 					{
 						var handler = viewPool[data]!;
 						var action = GetInputAction(data.ActionMapName, data.ActionName);
-						if (action == null) return;
+						if (action == null) continue;
 						handler.Script<RebindingItemView>().CurrentBindingText.text = UpdateTextForHotkeyButton(action);
 					}
 				}
-			})
+			}),
+			new LifetimeRegistrar(panelLifetimeListener, isEnabled =>
+			{
+				if (!isEnabled) CancelCurrentOperation();
+			}, false)
 		};
 
 		// Private
@@ -103,108 +120,135 @@ namespace App.Rebind
 		private IViewPool<RebindingItemData> viewPool = default!;
 
 		private RebindingOperation? rebindingOperation;
+		private IDisposable? inputDisableHandle;
+		private InputAction? disabledActionDuringRebind;
 
 		public void SetHotkeyRebindingButton(InputAction action, Action onComplete, Action onCancel)
 		{
 			EventSystem.current.SetSelectedGameObject(null); // clean focus so won't restart rebinding after complete
-			rebindingOperation?.Cancel(); // cleanup old operation
+			CancelCurrentOperation(); // cleanup old operation
+			PauseInputForRebinding(action);
 
 			// start new operation
-			rebindingOperation = action.PerformInteractiveRebinding()
-				.WithExpectedControlType<ButtonControl>()
-				.WithControlsHavingToMatchPath("<Keyboard>")
-				.WithControlsExcluding("<Keyboard>/leftAlt")
-				.WithControlsExcluding("<Keyboard>/leftCtrl")
-				.WithControlsExcluding("<Keyboard>/leftShift")
-				.WithControlsExcluding("<Keyboard>/rightAlt")
-				.WithControlsExcluding("<Keyboard>/rightCtrl")
-				.WithControlsExcluding("<Keyboard>/rightShift")
-				.WithControlsExcluding("<Keyboard>/alt")
-				.WithControlsExcluding("<Keyboard>/ctrl")
-				.WithControlsExcluding("<Keyboard>/shift")
-				.WithControlsExcluding("<Keyboard>/anyKey")
-				.WithControlsExcluding("<Keyboard>/escape")
-				.WithControlsExcluding("<Pointer>")
-				.WithCancelingThrough(Keyboard.current.escapeKey)
-				.WithMatchingEventsBeingSuppressed()
-				.OnMatchWaitForAnother(float.PositiveInfinity)
-				.OnPotentialMatch(operation =>
-				{
-					if (operation.candidates.Count > 0) operation.Complete();
-				})
-				.OnApplyBinding((_, bindingPath) =>
-				{
-					if (!IsHotKey(action))
+			try
+			{
+				rebindingOperation = action.PerformInteractiveRebinding()
+					.WithExpectedControlType<ButtonControl>()
+					.WithControlsHavingToMatchPath("<Keyboard>")
+					.WithControlsExcluding("<Keyboard>/leftAlt")
+					.WithControlsExcluding("<Keyboard>/leftCtrl")
+					.WithControlsExcluding("<Keyboard>/leftShift")
+					.WithControlsExcluding("<Keyboard>/rightAlt")
+					.WithControlsExcluding("<Keyboard>/rightCtrl")
+					.WithControlsExcluding("<Keyboard>/rightShift")
+					.WithControlsExcluding("<Keyboard>/alt")
+					.WithControlsExcluding("<Keyboard>/ctrl")
+					.WithControlsExcluding("<Keyboard>/shift")
+					.WithControlsExcluding("<Keyboard>/anyKey")
+					.WithControlsExcluding("<Keyboard>/escape")
+					.WithControlsExcluding("<Pointer>")
+					.WithCancelingThrough(Keyboard.current.escapeKey)
+					.WithMatchingEventsBeingSuppressed()
+					.OnMatchWaitForAnother(float.PositiveInfinity)
+					.OnPotentialMatch(operation =>
 					{
-						Debug.LogError("The action for the rebinding button is not hotkey: not a hotkey binding");
-						return;
-					}
-
-					bool hasCtrl = Keyboard.current.ctrlKey.isPressed;
-					bool hasAlt = Keyboard.current.altKey.isPressed;
-					bool hasShift = Keyboard.current.shiftKey.isPressed;
-					bool? needModifier1 = null;
-					bool? needModifier2 = null;
-					bool? needModifier3 = null;
-					for (int i = 1; i < 5; i++)
+						if (operation.candidates.Count > 0) operation.Complete();
+					})
+					.OnApplyBinding((_, bindingPath) =>
 					{
-						InputBinding binding = action.bindings[i];
-						if (binding.name == "key")
+						if (!IsHotKey(action))
 						{
-							action.ApplyBindingOverride(i, bindingPath);
-							continue;
+							Debug.LogError("The action for the rebinding button is not hotkey: not a hotkey binding");
+							return;
 						}
 
-						bool? needModifier = binding.effectivePath switch
+						bool hasCtrl = Keyboard.current.ctrlKey.isPressed;
+						bool hasAlt = Keyboard.current.altKey.isPressed;
+						bool hasShift = Keyboard.current.shiftKey.isPressed;
+						bool? needModifier1 = null;
+						bool? needModifier2 = null;
+						bool? needModifier3 = null;
+						for (int i = 1; i < 5; i++)
 						{
-							"<Keyboard>/ctrl" => hasCtrl,
-							"<Keyboard>/alt" => hasAlt,
-							"<Keyboard>/shift" => hasShift,
-							_ => null
+							InputBinding binding = action.bindings[i];
+							if (binding.name == "key")
+							{
+								action.ApplyBindingOverride(i, bindingPath);
+								continue;
+							}
+
+							bool? needModifier = binding.effectivePath switch
+							{
+								"<Keyboard>/ctrl" => hasCtrl,
+								"<Keyboard>/alt" => hasAlt,
+								"<Keyboard>/shift" => hasShift,
+								_ => null
+							};
+
+							switch (binding.name)
+							{
+								case "modifier1":
+									needModifier1 = needModifier;
+									break;
+								case "modifier2":
+									needModifier2 = needModifier;
+									break;
+								case "modifier3":
+									needModifier3 = needModifier;
+									break;
+								default:
+									return;
+							}
+						}
+
+						List<string> param = new()
+						{
+							$"needModifier1={needModifier1.ToString().ToLower()}",
+							$"needModifier2={needModifier2.ToString().ToLower()}",
+							$"needModifier3={needModifier3.ToString().ToLower()}"
 						};
-
-						switch (binding.name)
-						{
-							case "modifier1":
-								needModifier1 = needModifier;
-								break;
-							case "modifier2":
-								needModifier2 = needModifier;
-								break;
-							case "modifier3":
-								needModifier3 = needModifier;
-								break;
-							default:
-								return;
-						}
-					}
-
-					List<string> param = new()
+						InputBinding compositeBinding = action.bindings[0];
+						// Note: LoadBindingOverridesFromJson will apply empty string and SaveBindingOverridesAsJson will save null to empty string
+						// so as a workaround here we set the overridePath to path
+						compositeBinding.overridePath = compositeBinding.path;
+						compositeBinding.overrideInteractions = $"HotKey({string.Join(",", param)})";
+						action.ApplyBindingOverride(0, compositeBinding);
+					})
+					.OnComplete(_ =>
 					{
-						$"needModifier1={needModifier1.ToString().ToLower()}",
-						$"needModifier2={needModifier2.ToString().ToLower()}",
-						$"needModifier3={needModifier3.ToString().ToLower()}"
-					};
-					InputBinding compositeBinding = action.bindings[0];
-					// Note: LoadBindingOverridesFromJson will apply empty string and SaveBindingOverridesAsJson will save null to empty string
-					// so as a workaround here we set the overridePath to path
-					compositeBinding.overridePath = compositeBinding.path;
-					compositeBinding.overrideInteractions = $"HotKey({string.Join(",", param)})";
-					action.ApplyBindingOverride(0, compositeBinding);
-				})
-				.OnComplete(_ =>
+						if (ActionAsset is not null)
+						{
+							var bindingsPath = Path.Combine(Application.persistentDataPath, pathInPersistent);
+							File.WriteAllText(bindingsPath, ActionAsset.SaveBindingOverridesAsJson());
+						}
+
+						CleanupCurrentOperation();
+						onComplete.Invoke();
+					})
+					.OnCancel(_ =>
+					{
+						CleanupCurrentOperation();
+						onCancel.Invoke();
+					})
+					.Start();
+			}
+			catch
+			{
+				CleanupCurrentOperation();
+				throw;
+			}
+
+			return;
+
+			void PauseInputForRebinding(InputAction targetAction)
+			{
+				inputDisableHandle ??= ISingleton<InputManager>.Instance.DisableInput();
+				if (targetAction.enabled)
 				{
-					var bindingsPath = Path.Combine(Application.persistentDataPath, pathInPersistent);
-					File.WriteAllText(bindingsPath, ActionAsset.SaveBindingOverridesAsJson());
-					CleanupCurrentOperation();
-					onComplete.Invoke();
-				})
-				.OnCancel(_ =>
-				{
-					CleanupCurrentOperation();
-					onCancel.Invoke();
-				})
-				.Start();
+					targetAction.Disable();
+					disabledActionDuringRebind = targetAction;
+				}
+			}
 		}
 
 		public string? UpdateTextForHotkeyButton(InputAction action)
@@ -280,10 +324,35 @@ namespace App.Rebind
 		private static InputAction? GetInputAction(string mapName, string actionName) =>
 			ActionAsset?.FindActionMap(mapName)?.FindAction(actionName);
 
+		private void CancelCurrentOperation()
+		{
+			var operation = rebindingOperation;
+			operation?.Cancel();
+			if (ReferenceEquals(rebindingOperation, operation)) CleanupCurrentOperation();
+		}
+
 		private void CleanupCurrentOperation()
 		{
-			rebindingOperation?.Dispose();
+			var operation = rebindingOperation;
 			rebindingOperation = null;
+			operation?.Dispose();
+
+			if (inputDisableHandle != null)
+			{
+				var handle = inputDisableHandle;
+				inputDisableHandle = null;
+				handle.Dispose();
+			}
+
+			if (disabledActionDuringRebind != null)
+			{
+				var action = disabledActionDuringRebind;
+				disabledActionDuringRebind = null;
+				if (ISingleton<InputManager>.Instance.IsGlobalInputEnabled)
+				{
+					action.Enable();
+				}
+			}
 		}
 
 		private static bool IsHotKey(InputAction action) =>
@@ -314,6 +383,7 @@ namespace App.Rebind
 
 		protected override void OnDisable()
 		{
+			CancelCurrentOperation();
 			base.OnDisable();
 			viewPool.Clear();
 		}

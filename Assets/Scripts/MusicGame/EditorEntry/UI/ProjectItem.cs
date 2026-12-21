@@ -9,8 +9,6 @@ using T3Framework.Preset.Event;
 using T3Framework.Runtime;
 using T3Framework.Runtime.ECS;
 using T3Framework.Runtime.Event;
-using T3Framework.Runtime.Input;
-using T3Framework.Static;
 using T3Framework.Static.Event;
 using TMPro;
 using UnityEngine;
@@ -60,7 +58,6 @@ namespace MusicGame.EditorEntry.UI
 			{
 				dataset.MoveToTop(data);
 				entryCanvas.SetActive(false);
-				ISingleton<InputManager>.Instance.GlobalInputEnabled.Value = true;
 				data.Model.ToLevelInfo(0, ".editing.json", ".json").ContinueWith(info =>
 				{
 					if (info is not null) levelInfo.Value = info;

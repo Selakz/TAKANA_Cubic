@@ -1,7 +1,6 @@
 #nullable enable
 
 using System.ComponentModel;
-using DynamicPanels;
 using MusicGame.ChartEditor.Command;
 using MusicGame.ChartEditor.Decoration.Track;
 using MusicGame.ChartEditor.InScreenEdit;
@@ -12,6 +11,7 @@ using MusicGame.Gameplay.Level;
 using MusicGame.Models;
 using MusicGame.Models.Note;
 using MusicGame.Models.Track;
+using MusicGame.Utility.UI;
 using T3Framework.Runtime.Event;
 using T3Framework.Runtime.Input;
 using T3Framework.Runtime.VContainer;
@@ -28,9 +28,7 @@ namespace MusicGame.EditorTutorial
 	{
 		// Serializable and Public
 		[SerializeField] private string tutorialName = string.Empty;
-		[Header("ShowBpm"), SerializeField] private DynamicPanelsCanvas rightPanelCanvas = default!;
-		[SerializeField] private NotifiableDataContainer<bool> bpmCollapsable = default!;
-		[SerializeField] private int bpmTabIndex = 3;
+		[Header("ShowBpm"), SerializeField] private RectTransform bpmTabContent = default!;
 
 		// Event Registrars
 		protected override IEventRegistrar[] EnableRegistrars => new[]
@@ -38,13 +36,7 @@ namespace MusicGame.EditorTutorial
 			dispatcher.Registrar("ShowBpm", () =>
 			{
 				timeRetriever.Value = gridTimeRetriever;
-				bpmCollapsable.Property.Value = true;
-				var panelGroup = rightPanelCanvas.RootPanelGroup;
-				if (panelGroup.Count >= 2 && panelGroup[1] is Panel panel && panel.NumberOfTabs > bpmTabIndex - 1)
-				{
-					panel.ActiveTab = bpmTabIndex;
-				}
-
+				DockPanelUtility.TryActivateTab(bpmTabContent);
 				return YarnTask.CompletedTask;
 			}),
 			dispatcher.Registrar("TryCreateTrackAndNote", () =>

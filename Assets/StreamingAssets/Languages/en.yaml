@@ -112,7 +112,7 @@ Editor:
     Difficulty: Difficulty
     InputCharter: Enter charter name
   Utility:
-    FullScreen: Full Screen
+    FullScreen: Full
     Tutorial: View Tutorial
     CheckUpdate: Check for Updates
     Resolution: Resolution
@@ -121,6 +121,7 @@ Editor:
     FrameRate: Frame Rate
     SettingPanel: Settings Panel
     GoToGithub: Go to Homepage
+    ResetLayout: Reset Layout
   ColorPicker:
     SelectColor: Select Color
     CurrentColor: "Current Color: "
@@ -142,6 +143,20 @@ Editor:
     CurveInstruction: |-
       Number keys switch curve family, Tab key switches easing mode
       1 Sine | 2 Quad | 3 Cubic | 4 Quart | 5 Quint | 6 Expo | 7 Circ | 8 Back | 9 Elastic | 0 Bounce
+  Tab:
+    Stage: Stage
+    Music: Music
+    Camera: Camera
+    Setting: Settings
+    Mcp: MCP
+    Rebind: Keys
+    Tutorial: Tutorial
+    Update: Update
+    Info: Info
+    Tools: Tools
+    Edit: Edit
+    Layer: Layers
+    Plugin: Plugins
 
 EditorPlugin:
   Title: "{0} plugins loaded; Api {1}"

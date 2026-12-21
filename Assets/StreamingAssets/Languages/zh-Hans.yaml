@@ -112,7 +112,7 @@ Editor:
     Difficulty: 难度
     InputCharter: 输入谱师名称
   Utility:
-    FullScreen: 全屏模式
+    FullScreen: 全屏
     Tutorial: 查看教程
     CheckUpdate: 检查更新
     Resolution: 窗口分辨率
@@ -121,6 +121,7 @@ Editor:
     FrameRate: 帧率
     SettingPanel: 设置面板
     GoToGithub: 前往主页
+    ResetLayout: 重置默认布局
   ColorPicker:
     SelectColor: 选取颜色
     CurrentColor: 当前颜色：
@@ -142,6 +143,20 @@ Editor:
     CurveInstruction: |-
       数字键切换曲线族，Tab键切换曲线运动方式
       1 Sine | 2 Quad | 3 Cubic | 4 Quart | 5 Quint | 6 Expo | 7 Circ | 8 Back | 9 Elastic | 0 Bounce
+  Tab:
+    Stage: 画面
+    Music: 音乐
+    Camera: 相机
+    Setting: 设置
+    Mcp: MCP
+    Rebind: 键位
+    Tutorial: 教程
+    Update: 更新
+    Info: 信息
+    Tools: 工具
+    Edit: 编辑
+    Layer: 图层
+    Plugin: 插件
 
 EditorPlugin:
   Title: "{0}个插件已加载；Api {1}"

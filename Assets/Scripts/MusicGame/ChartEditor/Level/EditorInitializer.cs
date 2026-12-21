@@ -20,25 +20,36 @@ namespace MusicGame.ChartEditor.Level
 		{
 			new PropertyRegistrar<LevelInfo?>(levelInfo, () =>
 			{
+				songInfo.Value = levelInfo.Value?.SongInfo;
 				if (levelInfo.Value is { Preference: EditorPreference preference })
 				{
 					EventSystem.current.SetSelectedGameObject(null);
 					speed.Value = new T3Speed(preference.Speed);
+				}
+			}),
+			new PropertyRegistrar<SongInfo?>(songInfo, value =>
+			{
+				if (levelInfo.Value is not null && value is not null)
+				{
+					levelInfo.Value.SongInfo = value;
 				}
 			})
 		};
 
 		// Private
 		private NotifiableProperty<LevelInfo?> levelInfo = default!;
+		private NotifiableProperty<SongInfo?> songInfo = default!;
 		private NotifiableProperty<ISpeed> speed = default!;
 
 		// Constructor
 		[Inject]
 		private void Construct(
 			NotifiableProperty<LevelInfo?> levelInfo,
+			NotifiableProperty<SongInfo?> songInfo,
 			NotifiableProperty<ISpeed> speed)
 		{
 			this.levelInfo = levelInfo;
+			this.songInfo = songInfo;
 			this.speed = speed;
 		}
 

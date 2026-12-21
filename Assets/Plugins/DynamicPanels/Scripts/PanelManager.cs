@@ -402,7 +402,7 @@ namespace DynamicPanels
         #region Panel Header Drag Callbacks
         public bool OnBeginPanelTranslate(Panel panel)
         {
-            if (panel.IsDocked)
+            if (panel.IsDocked || panel.Canvas.PreventFloatingPanels)
                 return false;
 
             if (draggedPanel != null)

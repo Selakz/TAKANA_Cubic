@@ -42,8 +42,12 @@ namespace MusicGame.EditorEntry.UI
 				{
 					new PropertyRegistrar<LevelInfo?>(levelInfo, info =>
 					{
-						if (info != null) UpdateUI(info);
-					})
+						if (info is null) return;
+						if (info.Difficulty != 0 && info.Preference is EditorPreference preference)
+							preference.Difficulty = info.Difficulty;
+						UpdateUI();
+					}),
+					new PropertyRegistrar<SongInfo?>(songInfo, UpdateUI)
 				};
 
 				foreach (var pair in toggles.Value)
@@ -65,6 +69,7 @@ namespace MusicGame.EditorEntry.UI
 		// Private
 		[Inject] private EditorLevelLoader levelLoader = default!;
 		[Inject] private NotifiableProperty<LevelInfo?> levelInfo = default!;
+		[Inject] private NotifiableProperty<SongInfo?> songInfo = default!;
 
 		private Dictionary<int, EditorDifficultyToggleData>? rows;
 		private readonly Dictionary<int, List<IEventRegistrar>> dynamicRegistrars = new();
@@ -90,7 +95,7 @@ namespace MusicGame.EditorEntry.UI
 			foreach (var registrar in registrars) registrar.Register();
 			dynamicRegistrars[id] = registrars;
 
-			if (levelInfo.Value is { } info) UpdateRow(id, info);
+			if (levelInfo.Value is { } info && songInfo.Value is { } song) UpdateRow(id, info, song);
 		}
 
 		public void RemoveToggle(int id)
@@ -104,20 +109,21 @@ namespace MusicGame.EditorEntry.UI
 			Rows.Remove(id);
 		}
 
-		private void UpdateUI(LevelInfo levelInfo)
+		private void UpdateUI()
 		{
-			foreach (var id in new List<int>(Rows.Keys)) UpdateRow(id, levelInfo);
+			var info = levelInfo.Value;
+			var song = songInfo.Value;
+			if (info is null || song is null) return;
 
-			if (levelInfo.Difficulty != 0 && levelInfo.Preference is EditorPreference preference)
-				preference.Difficulty = levelInfo.Difficulty;
+			foreach (var id in new List<int>(Rows.Keys)) UpdateRow(id, info, song);
 
-			ViewSwitcher?.ApplyForDifficulty(levelInfo.SongInfo, levelInfo.Difficulty);
+			ViewSwitcher?.ApplyForDifficulty(song, info.Difficulty);
 		}
 
-		private void UpdateRow(int id, LevelInfo levelInfo)
+		private void UpdateRow(int id, LevelInfo levelInfo, SongInfo song)
 		{
 			var data = Rows[id];
-			var difficultyInfo = levelInfo.SongInfo.Difficulties.GetValueOrDefault(id);
+			var difficultyInfo = song.Difficulties.GetValueOrDefault(id);
 			var isCurrent = levelInfo.Difficulty == id;
 
 			if (data.toggle != null)
@@ -150,10 +156,10 @@ namespace MusicGame.EditorEntry.UI
 
 		private void OnLevelInputFieldEndEdit(int id, string level)
 		{
-			var info = levelInfo.Value;
-			if (info?.SongInfo == null) return;
+			var song = songInfo.Value;
+			if (song is null) return;
 
-			var difficulties = info.SongInfo.Difficulties;
+			var difficulties = song.Difficulties;
 			if (!difficulties.TryGetValue(id, out var difficultyInfo))
 			{
 				difficultyInfo = new DifficultyInfo();
@@ -161,8 +167,7 @@ namespace MusicGame.EditorEntry.UI
 			}
 
 			difficultyInfo.LevelDisplay = level;
-			if (Rows.TryGetValue(id, out var data) && data.levelInputField != null)
-				data.levelInputField.SetTextWithoutNotify(level);
+			songInfo.ForceNotify();
 		}
 	}
 }

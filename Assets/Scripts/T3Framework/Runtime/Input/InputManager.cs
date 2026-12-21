@@ -21,7 +21,7 @@ namespace T3Framework.Runtime.Input
 
 		public override InputActionAsset? InitialValue => inputActionAsset;
 
-		public NotifiableProperty<bool> GlobalInputEnabled { get; } = new(true);
+		public bool IsGlobalInputEnabled => globalInputEnabled.Value;
 
 		public InputActionAsset? ActionAsset
 		{
@@ -51,10 +51,11 @@ namespace T3Framework.Runtime.Input
 						index.Register(ActionAsset, actionSequence.Callback);
 					}
 
-					ActionAsset.Enable();
+					if (globalInputEnabled.Value) ActionAsset.Enable();
+					else ActionAsset.Disable();
 				}
 			}),
-			new PropertyRegistrar<bool>(GlobalInputEnabled, value =>
+			new PropertyRegistrar<bool>(globalInputEnabled, value =>
 			{
 				if (value) ActionAsset?.Enable();
 				else ActionAsset?.Disable();
@@ -156,6 +157,27 @@ namespace T3Framework.Runtime.Input
 			}
 		}
 
+		private sealed class InputDisableHandle : IDisposable
+		{
+			private InputManager? owner;
+
+			public InputDisableHandle(InputManager owner)
+			{
+				this.owner = owner;
+			}
+
+			public void Dispose()
+			{
+				var manager = owner;
+				if (manager == null) return;
+				owner = null;
+				manager.ReleaseDisableHandle(this);
+			}
+		}
+
+		private readonly NotifiableProperty<bool> globalInputEnabled = new(true);
+		private readonly HashSet<InputDisableHandle> disableHandles = new();
+		private bool isDestroyed;
 		private readonly Dictionary<InputActionIndex, InputActionSequence> sequenceActionMap = new();
 		private readonly Dictionary<InputActionIndex, InputAction.CallbackContext> sequenceContextMap = new();
 		private bool isInBanState = false;
@@ -192,7 +214,7 @@ namespace T3Framework.Runtime.Input
 
 			sequenceActionMap[index].Sequence.Register(priority, () =>
 			{
-				if (!GlobalInputEnabled || IsFocusingOnTextField() || !IsAllowed(actionMapName, actionName))
+				if (!globalInputEnabled.Value || IsFocusingOnTextField() || !IsAllowed(actionMapName, actionName))
 					return true;
 				var context = GetContext(index);
 				var result = action.Invoke(context);
@@ -235,6 +257,28 @@ namespace T3Framework.Runtime.Input
 			allowedActions.UnionWith(exceptActions);
 		}
 
+		public IDisposable DisableInput()
+		{
+			var handle = new InputDisableHandle(this);
+			disableHandles.Add(handle);
+			UpdateGlobalInputEnabled();
+			return handle;
+		}
+
+		private void ReleaseDisableHandle(InputDisableHandle handle)
+		{
+			if (isDestroyed) return;
+			if (disableHandles.Remove(handle))
+			{
+				UpdateGlobalInputEnabled();
+			}
+		}
+
+		private void UpdateGlobalInputEnabled()
+		{
+			globalInputEnabled.Value = disableHandles.Count == 0;
+		}
+
 		public void AllowAll()
 		{
 			isInBanState = false;
@@ -259,6 +303,13 @@ namespace T3Framework.Runtime.Input
 		{
 			base.Awake();
 			ISingletonMonoBehaviour<InputManager>.Instance = this;
+		}
+
+		protected override void OnDestroy()
+		{
+			isDestroyed = true;
+			disableHandles.Clear();
+			base.OnDestroy();
 		}
 	}
 }

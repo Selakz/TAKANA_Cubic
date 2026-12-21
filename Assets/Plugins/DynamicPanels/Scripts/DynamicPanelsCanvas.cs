@@ -218,6 +218,7 @@ namespace DynamicPanels
 		private Vector2 freeSpacePrevPos, freeSpacePrevSize;
 
 		public bool PreventDetachingLastDockedPanel;
+		public bool PreventFloatingPanels;
 
 		[SerializeField] private float m_panelResizableAreaLength = 12f;
 
@@ -317,8 +318,11 @@ namespace DynamicPanels
 				CreateAnchoredPanelsRecursively(initialPanelsAnchored.subPanels, dummyPanel, createdTabs, initialSizes);
 			}
 
-			for (int i = 0; i < initialPanelsUnanchored.Count; i++)
-				CreateInitialPanel(initialPanelsUnanchored[i], null, Direction.None, createdTabs);
+			if (!PreventFloatingPanels)
+			{
+				for (int i = 0; i < initialPanelsUnanchored.Count; i++)
+					CreateInitialPanel(initialPanelsUnanchored[i], null, Direction.None, createdTabs);
+			}
 
 			initialPanelsUnanchored = null;
 			initialPanelsAnchored = null;
