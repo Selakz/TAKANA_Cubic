@@ -42,6 +42,7 @@ namespace MusicGame.ChartEditor.TrackLine.Commands
 		private ChartComponent? track;
 		private ITrack? model;
 		private readonly List<UpdateMoveListArg> args;
+		private readonly bool alignEndNode;
 		private bool hasExecuted = false;
 		private T3Time oldTrackStartTime;
 		private T3Time newTrackStartTime = T3Time.MaxValue;
@@ -50,14 +51,16 @@ namespace MusicGame.ChartEditor.TrackLine.Commands
 		private (T3Time Time, IPositionMoveItem<float> Item)? alignedOldEndItem1;
 		private (T3Time Time, IPositionMoveItem<float> Item)? alignedOldEndItem2;
 
-		public UpdateMoveListCommand(UpdateMoveListArg arg)
+		public UpdateMoveListCommand(UpdateMoveListArg arg, bool alignEndNode = true)
 		{
 			args = new() { arg };
+			this.alignEndNode = alignEndNode;
 		}
 
-		public UpdateMoveListCommand(IEnumerable<UpdateMoveListArg> args)
+		public UpdateMoveListCommand(IEnumerable<UpdateMoveListArg> args, bool alignEndNode = true)
 		{
 			this.args = args.ToList();
+			this.alignEndNode = alignEndNode;
 		}
 
 		public bool SetInit(ChartComponent track)
@@ -188,10 +191,13 @@ namespace MusicGame.ChartEditor.TrackLine.Commands
 			if (newTrackStartTime != T3Time.MaxValue) model.TimeStart = newTrackStartTime;
 			if (newTrackEndTime != T3Time.MinValue) model.TimeEnd = newTrackEndTime;
 
-			// Special logic: after all modifications and before Notify, if the end-time node was not
-			// modified in this command, exists, and its previous node is an Unmove node, align its position.
-			alignedOldEndItem1 = TryAlignEndNodeToPreviousUnmove(moveList1, true, model.TimeEnd);
-			alignedOldEndItem2 = TryAlignEndNodeToPreviousUnmove(moveList2, false, model.TimeEnd);
+			if (alignEndNode)
+			{
+				// Special logic: after all modifications and before Notify, if the end-time node was not
+				// modified in this command, exists, and its previous node is an Unmove node, align its position.
+				alignedOldEndItem1 = TryAlignEndNodeToPreviousUnmove(moveList1, true, model.TimeEnd);
+				alignedOldEndItem2 = TryAlignEndNodeToPreviousUnmove(moveList2, false, model.TimeEnd);
+			}
 
 			track.UpdateNotify();
 

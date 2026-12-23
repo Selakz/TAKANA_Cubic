@@ -130,7 +130,7 @@ namespace MusicGame.ChartEditor.TrackLine
 
 				List<ICommand> commands = (
 						from pair in tracks
-						let command = new UpdateMoveListCommand(pair.Value)
+						let command = new UpdateMoveListCommand(pair.Value, false)
 						where command.SetInit(pair.Key)
 						select command)
 					.Cast<ICommand>().ToList();
