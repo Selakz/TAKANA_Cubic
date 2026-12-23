@@ -46,18 +46,40 @@ namespace MusicGame.ChartEditor.Level
 		[Description("SaveIndented")]
 		public NotifiableProperty<bool> SaveIndented { get; set; } = new(true);
 
-		[Description("WindowWidth")]
-		[MinValue(720)]
-		[MaxValue(3840)]
-		public NotifiableProperty<int> WindowWidth { get; set; } = new(1920);
+		public const int MinimumWindowWidth = 800;
+		public const int MinimumWindowHeight = 450;
+		public const string DefaultWindowResolution = "1920x1080";
 
-		[Description("WindowWidthChoices")]
-		public NotifiableProperty<List<int>> WindowWidthChoices { get; set; } = new(new()
+		[Description("WindowResolution")]
+		public NotifiableProperty<string> WindowResolution { get; set; } = new(DefaultWindowResolution)
 		{
-			2560,
-			1920,
-			1600
+			Clamp = text =>
+			{
+				if (!TryParseResolution(text, out var width, out var height)) return DefaultWindowResolution;
+				width = Mathf.Max(MinimumWindowWidth, width);
+				height = Mathf.Max(MinimumWindowHeight, height);
+				return $"{width}x{height}";
+			}
+		};
+
+		[Description("ResolutionChoices")]
+		public NotifiableProperty<List<string>> ResolutionChoices { get; set; } = new(new()
+		{
+			"2560x1440",
+			"1920x1080",
+			"1600x900"
 		});
+
+		public static bool TryParseResolution(string? text, out int width, out int height)
+		{
+			width = 0;
+			height = 0;
+			if (string.IsNullOrWhiteSpace(text)) return false;
+			var parts = text!.Split('x', 'X', '*');
+			if (parts.Length != 2) return false;
+			return int.TryParse(parts[0].Trim(), out width) && int.TryParse(parts[1].Trim(), out height) &&
+			       width > 0 && height > 0;
+		}
 
 		[Description("MouseDragThreshold")]
 		[MinValue(0)]

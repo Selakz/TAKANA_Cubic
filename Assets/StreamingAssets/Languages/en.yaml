@@ -380,8 +380,8 @@ Setting:
     RemoteBridgeEnabled: Enable local HTTP remote bridge server
     RemoteBridgePort: "Local HTTP remote bridge port (127.0.0.1) | Range [1024, 65535]"
     SaveIndented: Indent chart files; disabling this reduces file size
-    WindowWidth: Window width (Height calculated automatically to maintain 16:9)
-    WindowWidthChoices: Resolution options available in the editor interface
+    WindowResolution: Window resolution (format WIDTHxHEIGHT, minimum 800x450)
+    ResolutionChoices: Resolution options available in the editor interface
     MouseDragThreshold: "Minimum pixel distance to distinguish a drag from a click | Unit: px"
     RecentProjectBufferCount: Number of recently opened projects to save
     RecentProjects: Recently opened projects

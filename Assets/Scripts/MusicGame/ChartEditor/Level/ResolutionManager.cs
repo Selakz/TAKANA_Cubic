@@ -1,41 +1,40 @@
 #nullable enable
 
+using T3Framework.Preset.Event;
+using T3Framework.Runtime;
+using T3Framework.Runtime.Event;
 using T3Framework.Runtime.Setting;
 using UnityEngine;
 
 namespace MusicGame.ChartEditor.Level
 {
-	public class ResolutionManager : MonoBehaviour
+	public class ResolutionManager : T3MonoBehaviour
 	{
-		// Serializable and Public
-		public static ResolutionManager? Instance { get; private set; }
-
-		// Static
-		private const int MinimumWindowWidth = 800;
-
-		// Defined Functions
-		public void SetWindowResolution(int width)
+		// Event Registrars
+		protected override IEventRegistrar[] EnableRegistrars => new IEventRegistrar[]
 		{
-			width = Mathf.Max(MinimumWindowWidth, width);
-			var height = width * 9 / 16;
-			Screen.SetResolution(width, height, false);
-			ISingletonSetting<EditorSetting>.Instance.WindowWidth.Value = width;
-			ISingletonSetting<EditorSetting>.SaveInstance();
-		}
+			new PropertyRegistrar<string>(ISingletonSetting<EditorSetting>.Instance.WindowResolution, resolution =>
+			{
+				if (!EditorSetting.TryParseResolution(resolution, out var width, out var height))
+				{
+					ISingletonSetting<EditorSetting>.Instance.WindowResolution.Value = EditorSetting.DefaultWindowResolution;
+					return;
+				}
+
+				width = Mathf.Max(EditorSetting.MinimumWindowWidth, width);
+				height = Mathf.Max(EditorSetting.MinimumWindowHeight, height);
+				if (width == Screen.width && height == Screen.height) return;
+				Screen.SetResolution(width, height, false);
+			})
+		};
 
 		// System Functions
-		void OnEnable()
+		void OnApplicationQuit()
 		{
-			Instance = this;
+			var width = Mathf.Max(EditorSetting.MinimumWindowWidth, Screen.width);
+			var height = Mathf.Max(EditorSetting.MinimumWindowHeight, Screen.height);
+			ISingletonSetting<EditorSetting>.Instance.WindowResolution.Value = $"{width}x{height}";
+			ISingletonSetting<EditorSetting>.SaveInstance();
 		}
-
-#if !UNITY_EDITOR
-		void Start()
-		{
-			var width = Mathf.Max(MinimumWindowWidth, ISingletonSetting<EditorSetting>.Instance.WindowWidth);
-			var height = width * 9 / 16;
-			Screen.SetResolution(width, height, false);
-		}
-#endif
 	}
 }

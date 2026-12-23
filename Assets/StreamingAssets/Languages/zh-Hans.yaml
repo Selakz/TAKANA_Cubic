@@ -381,8 +381,8 @@ Setting:
     RemoteBridgeEnabled: 启用本地 HTTP 远程桥接服务
     RemoteBridgePort: 本地 HTTP 远程桥接端口（127.0.0.1） | 范围 [1024, 65535]
     SaveIndented: 谱面文件是否缩进，不缩进可减小文件大小
-    WindowWidth: 窗口宽度，高度将在保持16：9窗口比例的前提下自动计算
-    WindowWidthChoices: 在编辑器界面提供的分辨率调整选项，同样均为窗口宽度
+    WindowResolution: 窗口分辨率（格式为 宽x高，最小 800x450）
+    ResolutionChoices: 在编辑器界面提供的分辨率调整选项
     MouseDragThreshold: 尝试进行拖动时，只有拖动位置差大于该时间才会认为是在进行拖动 | 单位：px
     RecentProjectBufferCount: 保存的最近打开项目的数量
     RecentProjects: 最近打开的项目
