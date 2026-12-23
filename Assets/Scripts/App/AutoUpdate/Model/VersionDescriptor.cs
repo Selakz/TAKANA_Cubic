@@ -1,28 +1,24 @@
 #nullable enable
 
 using System;
-using Newtonsoft.Json;
 
 namespace App.AutoUpdate.Model
 {
-	public struct VersionDescriptor : IEquatable<VersionDescriptor>
+	public readonly struct VersionDescriptor : IEquatable<VersionDescriptor>
 	{
-		[JsonProperty("version")]
-		public string Version { get; set; }
+		public string Version { get; }
 
-		[JsonProperty("description")]
-		public string Description { get; set; }
+		public string ReleaseNotes { get; }
 
-		[JsonProperty("update_log")]
-		public string[] UpdateLog { get; set; }
-
-		[JsonProperty("update_date")]
-		public string UpdateDate { get; set; }
+		public VersionDescriptor(string version, string releaseNotes)
+		{
+			Version = version;
+			ReleaseNotes = releaseNotes;
+		}
 
 		public bool Equals(VersionDescriptor other)
 		{
-			return Version == other.Version && Description == other.Description && UpdateLog.Equals(other.UpdateLog) &&
-			       UpdateDate == other.UpdateDate;
+			return Version == other.Version && ReleaseNotes == other.ReleaseNotes;
 		}
 
 		public override bool Equals(object? obj)
@@ -32,7 +28,7 @@ namespace App.AutoUpdate.Model
 
 		public override int GetHashCode()
 		{
-			return HashCode.Combine(Version, Description, UpdateLog, UpdateDate);
+			return HashCode.Combine(Version, ReleaseNotes);
 		}
 	}
 }

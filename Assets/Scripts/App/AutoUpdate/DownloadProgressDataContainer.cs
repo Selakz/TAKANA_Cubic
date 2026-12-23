@@ -4,24 +4,18 @@ using T3Framework.Runtime.Event;
 
 namespace App.AutoUpdate
 {
-	public struct DownloadProgress
+	public readonly struct DownloadProgress
 	{
-		public long TotalBytes { get; set; }
+		public int Percentage { get; }
 
-		public long DownloadedBytes { get; set; }
-
-		public float ProgressPercentage { get; set; }
-
-		public DownloadProgress(long totalBytes, long downloadedBytes, float progressPercentage)
+		public DownloadProgress(int percentage)
 		{
-			TotalBytes = totalBytes;
-			DownloadedBytes = downloadedBytes;
-			ProgressPercentage = progressPercentage;
+			Percentage = percentage;
 		}
 	}
 
 	public class DownloadProgressDataContainer : NotifiableDataContainer<DownloadProgress>
 	{
-		public override DownloadProgress InitialValue => new(0, 0, 0);
+		public override DownloadProgress InitialValue => new(0);
 	}
 }

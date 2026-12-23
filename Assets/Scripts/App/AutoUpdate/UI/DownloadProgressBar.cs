@@ -42,20 +42,8 @@ namespace App.AutoUpdate.UI
 		private void OnDownloadProgressChanged(object sender, PropertyChangedEventArgs e)
 		{
 			var progress = downloadProgressDataContainer.Property.Value;
-			progressBar.value = progressBar.maxValue * progress.ProgressPercentage;
-			progressText.text =
-				$"{GetByteSizeDescription(progress.DownloadedBytes)} / {GetByteSizeDescription(progress.TotalBytes)}";
-		}
-
-		private string GetByteSizeDescription(long bytes)
-		{
-			return bytes switch
-			{
-				< 1024 => $"{bytes} B",
-				< 1024 * 1024 => $"{bytes / 1024f:0.00} KB",
-				< 1024 * 1024 * 1024 => $"{bytes / 1024f / 1024f:0.00} MB",
-				_ => $"{bytes / 1024f / 1024f / 1024f:0.00} GB"
-			};
+			progressBar.value = progressBar.maxValue * (progress.Percentage / 100f);
+			progressText.text = $"{progress.Percentage}%";
 		}
 	}
 }

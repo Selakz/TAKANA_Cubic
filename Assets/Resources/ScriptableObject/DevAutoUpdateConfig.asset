@@ -12,9 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 76bd495ae78d4c57b684aa77ac4557cf, type: 3}
   m_Name: DevAutoUpdateConfig
   m_EditorClassIdentifier: 
-  timeoutMilliseconds: 18000
-  versionUrl: http://localhost:8000/takana/auto-update/version
-  updateUrl: http://localhost:8000/takana/auto-update/update
-  versionsUrl: http://localhost:8000/takana/auto-update/versions
-  downloadUrl: http://localhost:8000/takana/auto-update/download
-  updateHelperVersion: 0.1.0
+  feedUrl: http://localhost:8000/takana/auto-update/velopack/

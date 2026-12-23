@@ -13,7 +13,7 @@ namespace App.AutoUpdate.UI
 	public class CheckUpdateButton : T3MonoBehaviour
 	{
 		// Serializable and Public
-		[SerializeField] private AutoUpdateWebRequestHandler handler = default!;
+		[SerializeField] private AutoUpdateHandler handler = default!;
 		[SerializeField] private Button button = default!;
 
 		protected override IEventRegistrar[] EnableRegistrars => new IEventRegistrar[]
