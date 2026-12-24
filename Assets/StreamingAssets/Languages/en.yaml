@@ -160,6 +160,7 @@ Editor:
 
 EditorPlugin:
   Title: "{0} plugins loaded; Api {1}"
+  Community: Jump to plugin community
   HotKey: "Hotkey:"
   CreateNewHotKey: Create new Hotkey
   CreateNewPlugin: Create new Plugin
@@ -176,6 +177,9 @@ EditorPlugin:
   DeletePluginFailed: "Failed to delete plugin {0}"
   ParamFormatError: "Parameter format error"
   PluginInternalError: "Error occurred during execute {0} of a plugin"
+
+  CopyCommandLine: Copy MCP Configuration（CMD）
+  CopyJson: Copy MCP Configuration（JSON）
 
 AutoUpdate:
   Newest: Current version is up to date!

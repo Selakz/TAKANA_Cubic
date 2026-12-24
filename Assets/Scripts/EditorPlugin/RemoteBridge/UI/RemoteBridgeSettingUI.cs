@@ -1,9 +1,13 @@
 #nullable enable
 
+using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using MusicGame.ChartEditor.Level;
+using Newtonsoft.Json;
 using T3Framework.Preset.Event;
 using T3Framework.Runtime.Event;
+using T3Framework.Runtime.Log;
 using T3Framework.Runtime.Setting;
 using T3Framework.Runtime.VContainer;
 using TMPro;
@@ -18,6 +22,8 @@ namespace EditorPlugin.RemoteBridge.UI
 		// Serializable and Public
 		[SerializeField] private Toggle enabledToggle = default!;
 		[SerializeField] private TMP_InputField portInputField = default!;
+		[SerializeField] private Button copyMcpCmdButton = default!;
+		[SerializeField] private Button copyMcpJsonButton = default!;
 		[SerializeField] private Image? statusIndicator;
 
 		// Event Registrars
@@ -29,7 +35,33 @@ namespace EditorPlugin.RemoteBridge.UI
 				enabled => enabledToggle.SetIsOnWithoutNotify(enabled)),
 			new PropertyRegistrar<int>(ISingletonSetting<EditorSetting>.Instance.RemoteBridgePort,
 				port => portInputField.SetTextWithoutNotify(port.ToString(CultureInfo.InvariantCulture))),
-			new PropertyRegistrar<RemoteBridgeStatus>(remoteBridgeService.Status, UpdateStatusIndicator)
+			new PropertyRegistrar<RemoteBridgeStatus>(remoteBridgeService.Status, UpdateStatusIndicator),
+
+			new ButtonRegistrar(copyMcpCmdButton, () =>
+			{
+				var mcpPath = Path.Combine(Application.streamingAssetsPath, "Windows", McpExeName);
+				var port = ISingletonSetting<EditorSetting>.Instance.RemoteBridgePort.Value;
+				GUIUtility.systemCopyBuffer = $"{mcpPath} --port {port}";
+				T3Logger.Log("Notice", "Edit_CopyPaste_CopySuccess", T3LogType.Success);
+			}),
+			new ButtonRegistrar(copyMcpJsonButton, () =>
+			{
+				var mcpPath = Path.Combine(Application.streamingAssetsPath, "Windows", McpExeName);
+				var port = ISingletonSetting<EditorSetting>.Instance.RemoteBridgePort.Value;
+				var config = new
+				{
+					mcpServers = new Dictionary<string, object>
+					{
+						["takana-cubic"] = new
+						{
+							command = mcpPath,
+							args = new[] { "--port", port.ToString() }
+						}
+					}
+				};
+				GUIUtility.systemCopyBuffer = JsonConvert.SerializeObject(config, Formatting.Indented);
+				T3Logger.Log("Notice", "Edit_CopyPaste_CopySuccess", T3LogType.Success);
+			})
 		};
 
 		// Private
@@ -37,6 +69,7 @@ namespace EditorPlugin.RemoteBridge.UI
 
 		private const int MinPort = 1024;
 		private const int MaxPort = 65535;
+		private const string McpExeName = "takana-cubic-mcp.exe";
 
 		// Static
 		private static readonly Color stoppedColor = new(0.6f, 0.6f, 0.6f, 1f);
