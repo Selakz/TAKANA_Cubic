@@ -97,13 +97,13 @@ namespace MusicGame.ChartEditor.InScreenEdit.UI
 		{
 			if (!indicator.activeSelf) return;
 
-			var mousePosition = Mouse.current.position.ReadValue();
-			if (!levelCamera.ContainsScreenPoint(mousePosition))
+			if (!levelCamera.ContainsMousePoint())
 			{
 				indicator.transform.localPosition = new(0, ISingletonSetting<PlayfieldSetting>.Instance.UpperThreshold);
 				return;
 			}
 
+			var mousePosition = Mouse.current.position.ReadValue();
 			if (indicator.activeSelf && levelCamera.ScreenToWorldPoint(gamePlane, mousePosition, out var gamePoint))
 			{
 				var time = timeRetriever.Value.GetTimeStart(gamePoint);
