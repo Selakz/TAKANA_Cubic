@@ -3,6 +3,9 @@
 using Cysharp.Threading.Tasks;
 using T3Framework.Runtime;
 using UnityEngine;
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+using T3Framework.Static;
+#endif
 
 namespace App.AutoUpdate
 {
@@ -23,7 +26,7 @@ namespace App.AutoUpdate
 		void Start()
 		{
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
-			if (!ISingletonSetting<AutoUpdateSetting>.Instance.CheckUpdateOnStartup) return;
+			if (!ISingleton<AutoUpdateSetting>.Instance.CheckUpdateOnStartup) return;
 
 			StartCheck().Forget();
 #endif

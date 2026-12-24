@@ -23,10 +23,18 @@ namespace App.AutoUpdate.UI
 
 		private async UniTaskVoid OnButtonClick()
 		{
-			var hasUpdate = await handler.BeginCheckUpdateProcess();
-			if (!hasUpdate)
+			var result = await handler.BeginCheckUpdateProcess();
+			switch (result)
 			{
-				T3Logger.Log("Notice", "AutoUpdate_Newest", T3LogType.Success);
+				case CheckUpdateResult.Latest:
+					T3Logger.Log("Notice", "AutoUpdate_Newest", T3LogType.Success);
+					break;
+				case CheckUpdateResult.Failed:
+					T3Logger.Log("Notice", "AutoUpdate_CheckFail", T3LogType.Warn);
+					break;
+				case CheckUpdateResult.Unsupported:
+					T3Logger.Log("Notice", "AutoUpdate_Unsupported", T3LogType.Warn);
+					break;
 			}
 		}
 	}

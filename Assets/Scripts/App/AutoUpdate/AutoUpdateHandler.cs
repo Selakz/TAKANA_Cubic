@@ -13,6 +13,14 @@ using Velopack.Sources;
 
 namespace App.AutoUpdate
 {
+	public enum CheckUpdateResult
+	{
+		Latest,
+		HasUpdate,
+		Failed,
+		Unsupported
+	}
+
 	public class AutoUpdateHandler : T3MonoBehaviour
 	{
 		// Serializable and Public
@@ -34,17 +42,17 @@ namespace App.AutoUpdate
 #endif
 
 		// Defined Functions
-		public async UniTask<bool> BeginCheckUpdateProcess()
+		public async UniTask<CheckUpdateResult> BeginCheckUpdateProcess()
 		{
 #if !UNITY_STANDALONE_WIN || UNITY_EDITOR
 			versionStatusDataContainer.Property.Value = VersionStatus.Latest;
 			await UniTask.CompletedTask;
-			return false;
+			return CheckUpdateResult.Failed;
 #else
 			if (!updateManager.IsInstalled)
 			{
 				versionStatusDataContainer.Property.Value = VersionStatus.Latest;
-				return false;
+				return CheckUpdateResult.Unsupported;
 			}
 
 			if (updateManager.UpdatePendingRestart is { } pendingRestart)
@@ -54,17 +62,18 @@ namespace App.AutoUpdate
 					pendingRestart.NotesMarkdown);
 				versionStatusDataContainer.Property.Value = VersionStatus.HasUpdateAndHasDownloaded;
 				versionStatusDataContainer.Property.AddUpNotify();
-				return true;
+				return CheckUpdateResult.HasUpdate;
 			}
 
 			try
 			{
 				var updateInfo = await updateManager.CheckForUpdatesAsync();
+				await UniTask.SwitchToMainThread();
 				if (updateInfo is null)
 				{
 					pendingUpdate = null;
 					versionStatusDataContainer.Property.Value = VersionStatus.Latest;
-					return false;
+					return CheckUpdateResult.Latest;
 				}
 
 				pendingUpdate = updateInfo;
@@ -74,12 +83,13 @@ namespace App.AutoUpdate
 					target.NotesMarkdown);
 				versionStatusDataContainer.Property.Value = VersionStatus.HasUpdateAndNotDownloaded;
 				versionStatusDataContainer.Property.AddUpNotify();
-				return true;
+				return CheckUpdateResult.HasUpdate;
 			}
 			catch (Exception ex)
 			{
-				Debug.LogError($"Failed to check for updates: {ex}");
-				return false;
+				await UniTask.SwitchToMainThread();
+				Debug.LogWarning($"Failed to check for updates: {ex}");
+				return CheckUpdateResult.Failed;
 			}
 #endif
 		}

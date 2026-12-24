@@ -183,16 +183,11 @@ EditorPlugin:
 
 AutoUpdate:
   Newest: Current version is up to date!
+  CheckFail: Failed to check for updates, please try again later
+  Unsupported: Update check is unsupported for portable version
   DownloadStart: "Downloading v{0} editor"
   DownloadFail: Download failed, please check for updates manually
   DownloadSuccess: "v{0} editor downloaded successfully!"
-  SaveFail: Error occurred while saving the new version
-  EditorBroken: The downloaded editor file is corrupted, please download again
-  UpdaterBroken: Auto-update tool is corrupted, redownload the editor to enable auto-update
-  Updater:
-    ExecutionError: Error occurred during update process
-    InvalidVersion: "The version to be installed ({0}) is invalid"
-    InvalidPackage: The package to be installed is corrupted, please redownload
 
   UI:
     DetectNewVersion: "New version detected: "
@@ -206,6 +201,7 @@ AutoUpdate:
     DownloadProgress: Download Progress
     UpdateDate: "Update Date: "
     Download: Download
+    HasNewUpdate: Update Available
 
 Select:
   Brief: "Selected {0} elements"

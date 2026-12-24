@@ -183,16 +183,11 @@ EditorPlugin:
 
 AutoUpdate:
   Newest: 当前版本已为最新！
+  CheckFail: 检查更新失败，请稍后重试
+  Unsupported: 便携版应用不支持检查更新
   DownloadStart: 正在下载v{0}版本制谱器
   DownloadFail: 下载失败，请手动检查更新
   DownloadSuccess: v{0}版本制谱器下载成功！
-  SaveFail: 保存新版本制谱器时出现错误
-  EditorBroken: 下载的新版本制谱器文件已损坏，请重新下载
-  UpdaterBroken: 自动更新工具损坏，重新下载制谱器以启用自动更新
-  Updater:
-    ExecutionError: 更新过程中发生错误
-    InvalidVersion: 待安装的版本{0}无效
-    InvalidPackage: 待安装的制谱器文件损坏，请重新下载
 
   UI:
     DetectNewVersion: "检测到新版本："
@@ -206,6 +201,7 @@ AutoUpdate:
     DownloadProgress: 下载进度
     UpdateDate: "更新日期："
     Download: 下载
+    HasNewUpdate: 有新更新
 
 Select:
   Brief: 选中了{0}个元件
