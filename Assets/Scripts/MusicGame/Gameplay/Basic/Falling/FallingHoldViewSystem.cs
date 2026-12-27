@@ -318,13 +318,6 @@ namespace MusicGame.Gameplay.Basic.Falling
 		void Update()
 		{
 			chunkViewGenerator.RefreshTime(music.ChartTime, out var toInstantiate, out var toDestroy);
-			foreach (var data in toInstantiate)
-			{
-				if (viewPool[data.Hold] is not { } handler) continue;
-				var presenter = handler.Script<FallingHoldViewPresenter>();
-				presenter.AddChunk(data.Index, GetChunk, (_, chunk) => InitChunk(chunk, data));
-			}
-
 			foreach (var data in toDestroy)
 			{
 				if (viewPool[data.Hold] is { } handler)
@@ -332,6 +325,13 @@ namespace MusicGame.Gameplay.Basic.Falling
 					var presenter = handler.Script<FallingHoldViewPresenter>();
 					presenter.RemoveChunk(data.Index, ReleaseChunk);
 				}
+			}
+
+			foreach (var data in toInstantiate)
+			{
+				if (viewPool[data.Hold] is not { } handler) continue;
+				var presenter = handler.Script<FallingHoldViewPresenter>();
+				presenter.AddChunk(data.Index, GetChunk, (_, chunk) => InitChunk(chunk, data));
 			}
 		}
 	}
